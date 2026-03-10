@@ -11,11 +11,10 @@ import { clsx } from 'clsx'
 export function VehicleDetails() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  
-  if (!id) return null
+  const vehicleId = id || ''
 
-  const { data: vehicle, isLoading: isLoadingVehicle } = useVehicle(id)
-  const { data: logs, isLoading: isLoadingLogs } = useVehicleLogs(id)
+  const { data: vehicle, isLoading: isLoadingVehicle } = useVehicle(vehicleId)
+  const { data: logs, isLoading: isLoadingLogs } = useVehicleLogs(vehicleId)
   const addLog = useAddVehicleLog()
   
   const [isAddingLog, setIsAddingLog] = useState(false)
@@ -26,6 +25,7 @@ export function VehicleDetails() {
   const [logValor, setLogValor] = useState('')
   const [logObs, setLogObs] = useState('')
 
+  if (!id) return null
   if (isLoadingVehicle || isLoadingLogs) return <div className="p-4">Carregando...</div>
   if (!vehicle) return <div className="p-4">Veículo não encontrado</div>
 

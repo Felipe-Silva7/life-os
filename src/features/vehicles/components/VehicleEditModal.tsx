@@ -9,12 +9,13 @@ interface VehicleEditModalProps {
 }
 
 export function VehicleEditModal({ vehicle, onClose }: VehicleEditModalProps) {
+  type VehicleType = 'carro' | 'moto' | 'outro'
   const updateVehicle = useUpdateVehicle()
   
   const [nome, setNome] = useState(vehicle.nome)
   const [marca, setMarca] = useState(vehicle.marca || '')
   const [placa, setPlaca] = useState(vehicle.placa || '')
-  const [tipo, setTipo] = useState(vehicle.tipo || 'carro')
+  const [tipo, setTipo] = useState<VehicleType>(vehicle.tipo || 'carro')
   const [imageUrl, setImageUrl] = useState(vehicle.image_url || '')
   const [odometro, setOdometro] = useState(vehicle.odometro?.toString() || '')
   const [ano, setAno] = useState(vehicle.ano?.toString() || '')
@@ -122,7 +123,7 @@ export function VehicleEditModal({ vehicle, onClose }: VehicleEditModalProps) {
             <div>
               <label className="block text-xs text-gray-400 mb-1">Tipo</label>
               <select 
-                value={tipo || 'carro'} onChange={e => setTipo(e.target.value as any)}
+                value={tipo || 'carro'} onChange={e => setTipo(e.target.value as VehicleType)}
                 className="w-full bg-background border border-border rounded-xl p-3 text-white outline-none focus:border-primary appearance-none"
               >
                 <option value="carro">Carro</option>

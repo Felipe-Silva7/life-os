@@ -4,6 +4,7 @@ import { useVehicles, useCreateVehicle } from '../hooks/useVehicles'
 import { VehicleCard } from '../components/VehicleCard'
 
 export function Vehicles() {
+  type VehicleType = 'carro' | 'moto' | 'outro'
   const { data: vehicles, isLoading } = useVehicles()
   const createVehicle = useCreateVehicle()
   const [isCreating, setIsCreating] = useState(false)
@@ -12,7 +13,7 @@ export function Vehicles() {
   const [nome, setNome] = useState('')
   const [marca, setMarca] = useState('')
   const [placa, setPlaca] = useState('')
-  const [tipo, setTipo] = useState<'carro' | 'moto' | 'outro'>('carro')
+  const [tipo, setTipo] = useState<VehicleType>('carro')
   const [odometro, setOdometro] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [ano, setAno] = useState('')
@@ -134,7 +135,7 @@ export function Vehicles() {
               <div>
                 <label className="block text-sm text-gray-400 mb-1">Tipo</label>
                 <select 
-                  value={tipo} onChange={e => setTipo(e.target.value as any)}
+                  value={tipo} onChange={e => setTipo(e.target.value as VehicleType)}
                   className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
                 >
                   <option value="carro">Carro</option>

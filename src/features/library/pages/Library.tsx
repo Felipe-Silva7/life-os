@@ -5,16 +5,17 @@ import { useBooks, useAddBook } from '../hooks/useLibrary'
 import { BookCard } from '../components/BookCard'
 
 export function Library() {
+  type BookStatus = 'lendo' | 'fila_espera' | 'finalizado'
   const { data: books, isLoading } = useBooks()
   const addBook = useAddBook()
   
-  const [activeTab, setActiveTab] = useState<'lendo' | 'fila_espera' | 'finalizado'>('lendo')
+  const [activeTab, setActiveTab] = useState<BookStatus>('lendo')
   const [isAdding, setIsAdding] = useState(false)
   
   // Form State
   const [titulo, setTitulo] = useState('')
   const [autor, setAutor] = useState('')
-  const [status, setStatus] = useState<'lendo' | 'fila_espera' | 'finalizado'>('lendo')
+  const [status, setStatus] = useState<BookStatus>('lendo')
   const [progresso, setProgresso] = useState('')
 
   const handleAdd = async (e: FormEvent) => {
@@ -110,7 +111,7 @@ export function Library() {
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Status</label>
                 <select 
-                  value={status} onChange={e => setStatus(e.target.value as any)}
+                  value={status} onChange={e => setStatus(e.target.value as BookStatus)}
                   className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
                 >
                   <option value="lendo">Lendo</option>
