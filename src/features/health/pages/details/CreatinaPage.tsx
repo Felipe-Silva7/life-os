@@ -1,0 +1,110 @@
+import { useNavigate } from 'react-router-dom'
+import { ArrowLeft, Zap, CheckCircle2 } from 'lucide-react'
+import { format, subDays, isSameDay } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { useHealthHabits, useUpdateHabit, useHealthHistory } from '../../hooks/useHealth'
+import { clsx } from 'clsx'
+
+export function CreatinaPage() {
+  const navigate = useNavigate()
+  const today = new Date().toISOString().split('T')[0]
+  
+  const { data: habits, isLoading } = useHealthHabits(today)
+  const { data: history } = useHealthHistory()
+  const updateHabit = useUpdateHabit()
+
+  const handleToggle = async () => {
+    const { data: { user } } = await import('../../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
+    if (!user) return
+
+    const current = habits || { user_id: user.id, data: today, creatina: false, treino: false, pedal: false }
+    
+    updateHabit.mutate({
+      ...current,
+      user_id: user.id,
+      data: today,
+      creatina: !current.creatina
+    })
+  }
+
+  // Generate calendar days (last 30 days for better view)
+  const calendarDays = Array.from({ length: 14 }).map((_, i) => {
+    const d = subDays(new Date(), 13 - i)
+    const dateStr = d.toISOString().split('T')[0]
+    const dayRecord = history?.find(h => h.data === dateStr)
+    return {
+      date: d,
+      isCompleted: dayRecord?.creatina,
+      isToday: isSameDay(d, new Date())
+    }
+  })
+
+  if (isLoading) return <div className="p-4">Carregando...</div>
+
+  return (
+    <div className="space-y-6 pb-24">
+      <header className="flex items-center gap-4">
+        <button 
+          onClick={() => navigate(-1)}
+          className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center hover:bg-surface/80"
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <div>
+          <h1 className="text-xl font-bold">Creatina</h1>
+          <p className="text-sm text-gray-400">Suplementação diária</p>
+        </div>
+      </header>
+
+      {/* Big Toggle Button */}
+      <div className="flex justify-center py-8">
+        <button
+          onClick={handleToggle}
+          className={clsx(
+            "relative w-40 h-40 rounded-full flex flex-col items-center justify-center transition-all duration-300 shadow-2xl",
+            habits?.creatina 
+              ? "bg-primary text-white shadow-[0_0_50px_rgba(99,102,241,0.4)] scale-105" 
+              : "bg-surface border-2 border-dashed border-gray-600 text-gray-500 hover:border-primary/50 hover:text-primary/50"
+          )}
+        >
+          <Zap size={48} className={clsx("mb-2 transition-transform", habits?.creatina && "scale-110")} />
+          <span className="font-bold text-lg">{habits?.creatina ? 'TOMADO' : 'TOMAR'}</span>
+        </button>
+      </div>
+
+      {/* Calendar Grid */}
+      <section className="glass-card p-6">
+        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6 text-center">Ofensiva (Últimas 2 semanas)</h2>
+        <div className="grid grid-cols-7 gap-y-6 gap-x-2">
+          {calendarDays.map((day, i) => (
+            <div key={i} className="flex flex-col items-center gap-2">
+               <span className="text-[10px] text-gray-500 uppercase font-medium">
+                  {format(day.date, 'EEE', { locale: ptBR }).slice(0, 3)}
+               </span>
+               <div className={clsx(
+                 "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all relative",
+                 day.isCompleted 
+                   ? "bg-primary border-primary text-white shadow-lg shadow-primary/30" 
+                   : day.isToday 
+                     ? "border-primary text-primary border-dashed animate-pulse"
+                     : "border-border text-gray-700 bg-surface/30"
+               )}>
+                 {day.isCompleted && <CheckCircle2 size={20} />}
+                 {!day.isCompleted && !day.isToday && <div className="w-1.5 h-1.5 rounded-full bg-gray-700" />}
+                 {day.isToday && !day.isCompleted && <div className="w-2 h-2 rounded-full bg-primary" />}
+                 
+                 {/* Date Number below */}
+                 <span className={clsx(
+                   "absolute -bottom-5 text-[10px]",
+                   day.isToday ? "text-primary font-bold" : "text-gray-600"
+                 )}>
+                   {format(day.date, 'd')}
+                 </span>
+               </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
