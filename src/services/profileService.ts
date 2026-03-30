@@ -16,7 +16,6 @@ export const profileService = {
   },
 
   async updateProfile(userId: string, updates: Database['public']['Tables']['profiles']['Update']) {
-    // Upsert to create profile if it doesn't exist (e.g. Magic Link users)
     const { data, error } = await supabase
       .from('profiles')
       .upsert({ id: userId, ...updates } as any)

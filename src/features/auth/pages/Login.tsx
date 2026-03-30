@@ -1,28 +1,113 @@
 import { useState, type FormEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../../lib/supabaseClient'
-import { Mail, Loader2 } from 'lucide-react'
+import { Mail, Loader2, Lock } from 'lucide-react'
 
 export function Login() {
   const [loading, setLoading] = useState(false)
+  const [resetLoading, setResetLoading] = useState(false)
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
+  const [emailError, setEmailError] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/'
+
+  const validate = () => {
+    let valid = true
+    setEmailError('')
+    setPasswordError('')
+    setResetMessage('')
+
+    if (!email.trim()) {
+      setEmailError('Informe seu email.')
+      valid = false
+    } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setEmailError('Informe um email válido.')
+      valid = false
+    }
+
+    if (!password) {
+      setPasswordError('Informe sua senha.')
+      valid = false
+    } else if (password.length < 6) {
+      setPasswordError('A senha deve ter pelo menos 6 caracteres.')
+      valid = false
+    }
+
+    return valid
+  }
+
+  const validateEmailOnly = () => {
+    let valid = true
+    setEmailError('')
+
+    if (!email.trim()) {
+      setEmailError('Informe seu email.')
+      valid = false
+    } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setEmailError('Informe um email válido.')
+      valid = false
+    }
+
+    return valid
+  }
+
+  const formatError = (errorMessage: string) => {
+    const normalized = errorMessage.toLowerCase()
+    if (normalized.includes('invalid login credentials')) {
+      return 'Email ou senha inválidos.'
+    }
+    if (normalized.includes('email not confirmed')) {
+      return 'Confirme seu email antes de entrar.'
+    }
+    return errorMessage
+  }
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setMessage('')
-    
-    // Tenta login com Magic Link para simplicidade de UX (passwordless)
-    // Ou poderia ser email/senha. O prompt não especificou, mas "Auth" do Supabase geralmente sugere magic link ou social.
-    // Vou usar Magic Link pois é mais moderno e seguro por padrão.
-    const { error } = await supabase.auth.signInWithOtp({ email })
+    setResetMessage('')
+
+    if (!validate()) {
+      setLoading(false)
+      return
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setMessage(error.message)
+      setMessage(formatError(error.message))
       setLoading(false)
     } else {
-      setMessage('Verifique seu email para o link de login!')
+      setMessage('')
       setLoading(false)
+      navigate(from, { replace: true })
     }
+  }
+
+  const handleResetPassword = async () => {
+    if (!validateEmailOnly()) {
+      return
+    }
+
+    setResetLoading(true)
+    setResetMessage('')
+
+    const redirectTo = `${window.location.origin}/reset-password`
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+
+    if (error) {
+      setResetMessage(error.message)
+    } else {
+      setResetMessage('Enviamos um link de redefinição para seu email.')
+    }
+
+    setResetLoading(false)
   }
 
   return (
@@ -51,6 +136,28 @@ export function Login() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
+            {emailError && (
+              <p className="text-sm text-warning">{emailError}</p>
+            )}
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                <Lock className="h-5 w-5 text-gray-500" />
+              </div>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                className="block w-full rounded-xl border-0 bg-surface py-3 pl-10 text-white ring-1 ring-inset ring-border placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6 transition-all"
+                placeholder="Senha"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            {passwordError && (
+              <p className="text-sm text-warning">{passwordError}</p>
+            )}
           </div>
 
           <div>
@@ -62,14 +169,33 @@ export function Login() {
               {loading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
-                'Enviar Magic Link'
+                'Entrar'
+              )}
+            </button>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={handleResetPassword}
+              disabled={resetLoading}
+              className="flex w-full items-center justify-center rounded-xl border border-border px-3 py-3 text-sm font-semibold text-gray-200 hover:border-primary hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            >
+              {resetLoading ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                'Esqueci minha senha'
               )}
             </button>
           </div>
           
           {message && (
-            <div className={`text-center text-sm ${message.includes('error') ? 'text-warning' : 'text-success'}`}>
+            <div className="text-center text-sm text-warning">
               {message}
+            </div>
+          )}
+          {resetMessage && (
+            <div className="text-center text-sm text-warning">
+              {resetMessage}
             </div>
           )}
         </form>

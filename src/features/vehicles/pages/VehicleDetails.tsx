@@ -24,6 +24,9 @@ export function VehicleDetails() {
   const [logKm, setLogKm] = useState('')
   const [logValor, setLogValor] = useState('')
   const [logObs, setLogObs] = useState('')
+  const [logKmError, setLogKmError] = useState('')
+  const [logValorError, setLogValorError] = useState('')
+  const [logSubmitError, setLogSubmitError] = useState('')
 
   if (!id) return null
   if (isLoadingVehicle || isLoadingLogs) return <div className="p-4">Carregando...</div>
@@ -32,18 +35,36 @@ export function VehicleDetails() {
   const alerts = logs ? checkMaintenanceAlerts(vehicle, logs) : []
   const handleAddLog = async (e: FormEvent) => {
     e.preventDefault()
+    setLogKmError('')
+    setLogValorError('')
+    setLogSubmitError('')
     
     // Pegar user_id
     const { data: { user } } = await import('../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
     if (!user) return
+
+    const normalizedKm = logKm.trim().replace(',', '.')
+    const normalizedValor = logValor.trim().replace(',', '.')
+    const kmValue = normalizedKm ? Number(normalizedKm) : null
+    const valorValue = normalizedValor ? Number(normalizedValor) : null
+
+    if (normalizedKm && (Number.isNaN(kmValue) || !Number.isInteger(kmValue))) {
+      setLogKmError('Km deve ser um número inteiro válido.')
+      return
+    }
+
+    if (normalizedValor && Number.isNaN(valorValue)) {
+      setLogValorError('Valor inválido.')
+      return
+    }
 
     addLog.mutate({
       vehicle_id: id,
       user_id: user.id,
       tipo: logType,
       data: logData,
-      km: Number(logKm),
-      valor: Number(logValor),
+      km: kmValue ?? undefined,
+      valor: valorValue ?? undefined,
       observacoes: logObs
     }, {
       onSuccess: () => {
@@ -51,6 +72,9 @@ export function VehicleDetails() {
         setLogKm('')
         setLogValor('')
         setLogObs('')
+      }
+    , onError: (error: any) => {
+        setLogSubmitError(error?.message || 'Não foi possível salvar o registro.')
       }
     })
   }
@@ -230,6 +254,9 @@ export function VehicleDetails() {
                   className="w-full bg-background border border-border rounded-xl p-2 text-white text-sm focus:border-primary outline-none"
                   placeholder={vehicle.odometro?.toString()}
                 />
+                {logKmError && (
+                  <p className="text-xs text-warning mt-1">{logKmError}</p>
+                )}
               </div>
             </div>
 
@@ -243,6 +270,9 @@ export function VehicleDetails() {
                 className="w-full bg-background border border-border rounded-xl p-2 text-white text-sm focus:border-primary outline-none"
                 placeholder="0.00"
               />
+              {logValorError && (
+                <p className="text-xs text-warning mt-1">{logValorError}</p>
+              )}
             </div>
 
             <div>
@@ -269,6 +299,9 @@ export function VehicleDetails() {
                 Salvar
               </button>
             </div>
+            {logSubmitError && (
+              <div className="text-sm text-warning">{logSubmitError}</div>
+            )}
           </form>
         </div>
       )}

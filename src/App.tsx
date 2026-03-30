@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { AuthGuard } from './components/AuthGuard'
 import { Layout } from './components/Layout'
 import { Login } from './features/auth/pages/Login'
+import { ResetPassword } from './features/auth/pages/ResetPassword'
 import { Dashboard } from './features/dashboard/pages/Dashboard'
 import { Vehicles } from './features/vehicles/pages/Vehicles'
 import { Health } from './features/health/pages/Health'
@@ -30,6 +31,7 @@ function App() {
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             
             <Route element={<AuthGuard />}>
               <Route element={<Layout />}>
