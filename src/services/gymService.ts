@@ -35,13 +35,20 @@ export const MUSCLE_GROUPS = [
 export const gymService = {
   // === FICHAS DE TREINO (WORKOUT PLANS) ===
   async getWorkoutPlans() {
-    const { data, error } = await (supabase.from('gym_workout_plans') as any)
-      .select('*, gym_exercises(*)')
-      .order('ordem', { ascending: true })
-      .order('created_at', { ascending: true })
-    
-    if (error) throw error
-    return data as (WorkoutPlan & { gym_exercises: GymExercise[] })[]
+    try {
+      const { data, error } = await (supabase.from('gym_workout_plans') as any)
+        .select('*, gym_exercises(*)')
+        .order('ordem', { ascending: true })
+        .order('created_at', { ascending: true })
+      
+      if (error) {
+        console.warn('Tabela gym_workout_plans não encontrada ou inacessível:', error.message)
+        return [] as (WorkoutPlan & { gym_exercises: GymExercise[] })[]
+      }
+      return (data || []) as (WorkoutPlan & { gym_exercises: GymExercise[] })[]
+    } catch {
+      return [] as (WorkoutPlan & { gym_exercises: GymExercise[] })[]
+    }
   },
 
   async getWorkoutPlanById(id: string) {
@@ -182,34 +189,52 @@ export const gymService = {
   },
 
   async getWorkoutSessions(limit = 20) {
-    const { data, error } = await (supabase.from('gym_workout_sessions') as any)
-      .select('*, gym_workout_logs(*)')
-      .order('data', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(limit)
-    
-    if (error) throw error
-    return data as (WorkoutSession & { gym_workout_logs: WorkoutLog[] })[]
+    try {
+      const { data, error } = await (supabase.from('gym_workout_sessions') as any)
+        .select('*, gym_workout_logs(*)')
+        .order('data', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      
+      if (error) {
+        console.warn('Tabela gym_workout_sessions não encontrada ou inacessível:', error.message)
+        return [] as (WorkoutSession & { gym_workout_logs: WorkoutLog[] })[]
+      }
+      return (data || []) as (WorkoutSession & { gym_workout_logs: WorkoutLog[] })[]
+    } catch {
+      return [] as (WorkoutSession & { gym_workout_logs: WorkoutLog[] })[]
+    }
   },
 
   async getExerciseProgressHistory(exerciseName: string) {
-    const { data, error } = await (supabase.from('gym_workout_logs') as any)
-      .select('*, gym_workout_sessions(data)')
-      .ilike('exercise_name', `%${exerciseName}%`)
-      .order('created_at', { ascending: true })
-    
-    if (error) throw error
-    return data
+    try {
+      const { data, error } = await (supabase.from('gym_workout_logs') as any)
+        .select('*, gym_workout_sessions(data)')
+        .ilike('exercise_name', `%${exerciseName}%`)
+        .order('created_at', { ascending: true })
+      
+      if (error) return []
+      return data || []
+    } catch {
+      return []
+    }
   },
 
   // === MEDIDAS CORPORAIS ===
   async getBodyMeasurements() {
-    const { data, error } = await (supabase.from('gym_body_measurements') as any)
-      .select('*')
-      .order('data', { ascending: false })
-    
-    if (error) throw error
-    return data as BodyMeasurement[]
+    try {
+      const { data, error } = await (supabase.from('gym_body_measurements') as any)
+        .select('*')
+        .order('data', { ascending: false })
+      
+      if (error) {
+        console.warn('Tabela gym_body_measurements não encontrada ou inacessível:', error.message)
+        return [] as BodyMeasurement[]
+      }
+      return (data || []) as BodyMeasurement[]
+    } catch {
+      return [] as BodyMeasurement[]
+    }
   },
 
   async addBodyMeasurement(measurement: BodyMeasurementInsert) {

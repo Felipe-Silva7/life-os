@@ -91,35 +91,39 @@ export const financeService = {
     if (error) throw error
   },
 
-  // === TRANSAÇÕES (ENTRADAS E SAÍDAS) ===
-  async getTransactions(filters: FinanceFilters = {}) {
-    let query = (supabase.from('financial_transactions') as any)
-      .select('*')
-      .order('data', { ascending: false })
-      .order('created_at', { ascending: false })
+  // === TRANSAÇÕES (RECEITAS E DESPESAS) ===
+  async getTransactions(filters?: FinanceFilters) {
+    try {
+      let query = supabase.from('financial_transactions').select('*') as any
 
-    if (filters.startDate) {
-      query = query.gte('data', filters.startDate)
-    }
-    if (filters.endDate) {
-      query = query.lte('data', filters.endDate)
-    }
-    if (filters.tipo && filters.tipo !== 'todos') {
-      query = query.eq('tipo', filters.tipo)
-    }
-    if (filters.categoria) {
-      query = query.eq('categoria', filters.categoria)
-    }
-    if (filters.status && filters.status !== 'todos') {
-      query = query.eq('status', filters.status)
-    }
-    if (filters.search) {
-      query = query.ilike('descricao', `%${filters.search}%`)
-    }
+      if (filters?.startDate) {
+        query = query.gte('data', filters.startDate)
+      }
+      if (filters?.endDate) {
+        query = query.lte('data', filters.endDate)
+      }
+      if (filters?.tipo && filters.tipo !== 'todos') {
+        query = query.eq('tipo', filters.tipo)
+      }
+      if (filters?.categoria && filters.categoria !== 'todos') {
+        query = query.eq('categoria', filters.categoria)
+      }
+      if (filters?.status && filters.status !== 'todos') {
+        query = query.eq('status', filters.status)
+      }
+      if (filters?.search) {
+        query = query.ilike('descricao', `%${filters.search}%`)
+      }
 
-    const { data, error } = await query
-    if (error) throw error
-    return data as Transaction[]
+      const { data, error } = await query.order('data', { ascending: false }).order('created_at', { ascending: false })
+      if (error) {
+        console.warn('Tabela financial_transactions não encontrada ou inacessível:', error.message)
+        return [] as Transaction[]
+      }
+      return (data || []) as Transaction[]
+    } catch {
+      return [] as Transaction[]
+    }
   },
 
   async addTransaction(transaction: TransactionInsert) {
@@ -153,12 +157,19 @@ export const financeService = {
 
   // === OBJETIVOS FINANCEIROS & COFRINHOS ===
   async getGoals() {
-    const { data, error } = await (supabase.from('financial_goals') as any)
-      .select('*, financial_goal_transactions(*)')
-      .order('created_at', { ascending: false })
+    try {
+      const { data, error } = await (supabase.from('financial_goals') as any)
+        .select('*, financial_goal_transactions(*)')
+        .order('created_at', { ascending: false })
 
-    if (error) throw error
-    return data as FinancialGoal[]
+      if (error) {
+        console.warn('Tabela financial_goals não encontrada ou inacessível:', error.message)
+        return [] as FinancialGoal[]
+      }
+      return (data || []) as FinancialGoal[]
+    } catch {
+      return [] as FinancialGoal[]
+    }
   },
 
   async getGoalById(id: string) {
@@ -306,9 +317,6 @@ export const financeService = {
         .select('*')
         .eq('ativo', true)
     ])
-
-    if (transactionsRes.error) throw transactionsRes.error
-    if (fixedExpensesRes.error) throw fixedExpensesRes.error
 
     const transactions = (transactionsRes.data || []) as Transaction[]
     const fixedExpenses = (fixedExpensesRes.data || []) as FixedExpense[]

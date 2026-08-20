@@ -27,7 +27,13 @@ export const libraryService = {
     const { data, error } = await query
       .order('created_at', { ascending: false })
     
-    if (error) throw error
+    if (error) {
+      if (error.code === '42P01' || error.message?.includes('does not exist') || (error as any).status === 404) {
+        console.warn('Tabela library não encontrada ou inacessível:', error.message)
+        return [] as Book[]
+      }
+      throw error
+    }
     return data as Book[]
   },
 
@@ -156,13 +162,20 @@ export const libraryService = {
 
   // === CITAÇÕES & DESTAQUES ===
   async getQuotes(bookId?: string) {
-    let query = supabase.from('reading_quotes').select('*') as any
-    if (bookId) {
-      query = query.eq('book_id', bookId)
+    try {
+      let query = supabase.from('reading_quotes').select('*') as any
+      if (bookId) {
+        query = query.eq('book_id', bookId)
+      }
+      const { data, error } = await query.order('created_at', { ascending: false })
+      if (error) {
+        console.warn('Tabela reading_quotes não encontrada ou inacessível:', error.message)
+        return [] as ReadingQuote[]
+      }
+      return (data || []) as ReadingQuote[]
+    } catch {
+      return [] as ReadingQuote[]
     }
-    const { data, error } = await query.order('created_at', { ascending: false })
-    if (error) throw error
-    return data as ReadingQuote[]
   },
 
   async addQuote(quote: ReadingQuoteInsert) {
