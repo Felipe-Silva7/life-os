@@ -28,7 +28,6 @@ import { useBooks } from '../../library/hooks/useLibrary'
 import { useTotalExpenses } from '../../vehicles/hooks/useVehicles'
 import { calculateStreak } from '../../health/utils/streakUtils'
 import { NotificationBanner } from '../../notifications/components/NotificationBanner'
-import { DatabaseSetupBanner } from '../../../components/DatabaseSetupBanner'
 import { TransactionModal } from '../../finance/components/TransactionModal'
 import { ReadingSessionModal } from '../../library/components/ReadingSessionModal'
 import { LiveWorkoutModal } from '../../gym/components/LiveWorkoutModal'
@@ -128,9 +127,6 @@ export function Dashboard() {
 
       {/* Lembretes e Notificações Inteligentes */}
       <NotificationBanner />
-
-      {/* Alerta de Banco de Dados se necessário */}
-      <DatabaseSetupBanner />
 
       {/* Central de Ações Rápidas de 1 Toque */}
       <section className="glass-card p-4 rounded-3xl space-y-3">
