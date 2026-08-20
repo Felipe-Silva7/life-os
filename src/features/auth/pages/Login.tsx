@@ -114,8 +114,13 @@ export function Login() {
     <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background text-white">
       <div className="w-full max-w-md space-y-8 glass-card p-8">
         <div className="text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-primary">Life OS</h2>
-          <p className="mt-2 text-sm text-gray-400">Entre para organizar sua vida</p>
+          <img
+            src="/app-icon.jpg"
+            alt="Life OS Logo"
+            className="w-16 h-16 rounded-2xl mx-auto mb-3 shadow-xl shadow-primary/25 border border-white/10"
+          />
+          <h2 className="text-3xl font-bold tracking-tight text-white">Life OS</h2>
+          <p className="mt-1 text-sm text-gray-400">Entre para organizar sua vida</p>
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={handleLogin}>
