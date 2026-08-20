@@ -9,21 +9,42 @@ export const healthService = {
     const { data, error } = await (supabase.from('health_habits') as any)
       .select('*')
       .eq('data', date)
-      .maybeSingle() // Pode não existir registro para o dia ainda
+      .maybeSingle()
     
     if (error) throw error
-    return data
+    return data as HealthHabit | null
   },
 
   async upsertHabit(habit: Database['public']['Tables']['health_habits']['Insert']) {
-    // Como user_id e data são unique, upsert funciona bem
     const { data, error } = await (supabase.from('health_habits') as any)
       .upsert(habit, { onConflict: 'user_id, data' })
       .select()
       .single()
     
     if (error) throw error
-    return data
+    return data as HealthHabit
+  },
+
+  async toggleHabit(field: 'creatina' | 'treino' | 'pedal' | 'whey' | 'leitura_feita', date: string, userId: string) {
+    const current = await this.getHabitsByDate(date)
+    const currentValue = current ? !!current[field] : false
+    
+    return this.upsertHabit({
+      ...(current || {}),
+      user_id: userId,
+      data: date,
+      [field]: !currentValue
+    })
+  },
+
+  async updateWaterIntake(litros: number, date: string, userId: string) {
+    const current = await this.getHabitsByDate(date)
+    return this.upsertHabit({
+      ...(current || {}),
+      user_id: userId,
+      data: date,
+      agua_litros: Math.max(0, Number(litros.toFixed(1)))
+    })
   },
 
   async getActivities() {
@@ -33,7 +54,7 @@ export const healthService = {
       .limit(10)
     
     if (error) throw error
-    return data
+    return data as HealthActivity[]
   },
 
   async addActivity(activity: Database['public']['Tables']['health_activities']['Insert']) {
@@ -43,17 +64,16 @@ export const healthService = {
       .single()
     
     if (error) throw error
-    return data
+    return data as HealthActivity
   },
   
   async getHabitHistory() {
-    // Para calcular streak
     const { data, error } = await (supabase.from('health_habits') as any)
       .select('*')
       .order('data', { ascending: false })
       .limit(365)
     
     if (error) throw error
-    return data
+    return data as HealthHabit[]
   }
 }

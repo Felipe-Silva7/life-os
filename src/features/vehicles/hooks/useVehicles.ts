@@ -80,3 +80,78 @@ export function useAddVehicleLog() {
     },
   })
 }
+
+export function useDeleteVehicleLog() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: vehicleService.deleteVehicleLog,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vehicleLogs'] })
+      queryClient.invalidateQueries({ queryKey: ['vehicleExpenses'] })
+    },
+  })
+}
+
+export function useUpdateVehicleLog() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string, updates: Database['public']['Tables']['vehicle_logs']['Update'] }) =>
+      vehicleService.updateVehicleLog(id, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vehicleLogs'] })
+      queryClient.invalidateQueries({ queryKey: ['vehicleExpenses'] })
+    },
+  })
+}
+
+export function useVehicleExpenses(vehicleId?: string) {
+  return useQuery<number>({
+    queryKey: ['vehicleExpenses', vehicleId],
+    queryFn: () => vehicleService.getVehicleExpenses(vehicleId),
+    enabled: !!vehicleId,
+  })
+}
+
+export function useMaintenances(vehicleId: string) {
+  return useQuery<Maintenance[]>({
+    queryKey: ['maintenances', vehicleId],
+    queryFn: () => vehicleService.getMaintenances(vehicleId),
+    enabled: !!vehicleId,
+  })
+}
+
+export function useAddMaintenance() {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: vehicleService.addMaintenance,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['maintenances', variables.vehicle_id] })
+    },
+  })
+}
+
+export function useUpdateMaintenance() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string, updates: Database['public']['Tables']['maintenances']['Update'] }) =>
+      vehicleService.updateMaintenance(id, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenances'] })
+    },
+  })
+}
+
+export function useDeleteMaintenance() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: vehicleService.deleteMaintenance,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenances'] })
+    },
+  })
+}

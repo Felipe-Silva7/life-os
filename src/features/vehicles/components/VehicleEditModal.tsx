@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { X, Save, Image as ImageIcon } from 'lucide-react'
+import { X, Save, Trash2 } from 'lucide-react'
 import { useUpdateVehicle } from '../hooks/useVehicles'
+import { useImageDelete } from '../../../hooks/useImageUpload'
+import { ImageUpload } from '../../../components/ImageUpload'
 import type { Vehicle } from '../../../services/vehicleService'
 
 interface VehicleEditModalProps {
@@ -11,15 +13,36 @@ interface VehicleEditModalProps {
 export function VehicleEditModal({ vehicle, onClose }: VehicleEditModalProps) {
   type VehicleType = 'carro' | 'moto' | 'outro'
   const updateVehicle = useUpdateVehicle()
+  const { deleteImage } = useImageDelete()
   
   const [nome, setNome] = useState(vehicle.nome)
   const [marca, setMarca] = useState(vehicle.marca || '')
   const [placa, setPlaca] = useState(vehicle.placa || '')
   const [tipo, setTipo] = useState<VehicleType>(vehicle.tipo || 'carro')
   const [imageUrl, setImageUrl] = useState(vehicle.image_url || '')
+  const [imagePath, setImagePath] = useState(vehicle.image_url || '')
   const [odometro, setOdometro] = useState(vehicle.odometro?.toString() || '')
   const [ano, setAno] = useState(vehicle.ano?.toString() || '')
   const [cor, setCor] = useState(vehicle.cor || '')
+  const [uploadError, setUploadError] = useState<string>('')
+
+  const handleImageUploadSuccess = (result: { url: string; path: string }) => {
+    setImageUrl(result.url)
+    setImagePath(result.path)
+    setUploadError('')
+  }
+
+  const handleImageUploadError = (error: string) => {
+    setUploadError(error)
+  }
+
+  const handleDeleteImage = async () => {
+    if (imagePath && imagePath.startsWith('uploads/')) {
+      await deleteImage(imagePath)
+    }
+    setImageUrl('')
+    setImagePath('')
+  }
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
@@ -54,23 +77,48 @@ export function VehicleEditModal({ vehicle, onClose }: VehicleEditModalProps) {
         </div>
 
         <form onSubmit={handleSave} className="p-4 space-y-4 max-h-[80vh] overflow-y-auto">
-          {/* Image Preview */}
-          <div className="flex flex-col items-center gap-4 mb-4">
-            <div className="w-32 h-32 rounded-full bg-background border-2 border-dashed border-gray-700 flex items-center justify-center overflow-hidden relative group">
-              {imageUrl ? (
-                <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
-              ) : (
-                <ImageIcon size={32} className="text-gray-600" />
+          {/* Image Upload */}
+          <div className="space-y-4 mb-4">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs text-gray-400">Imagem do Veículo</label>
+              {imageUrl && (
+                <button
+                  type="button"
+                  onClick={handleDeleteImage}
+                  className="flex items-center gap-1 px-3 py-1 text-xs text-red-400 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition-colors"
+                >
+                  <Trash2 size={12} />
+                  Remover
+                </button>
               )}
             </div>
-            <div className="w-full">
-              <label className="block text-xs text-gray-400 mb-1">URL da Imagem</label>
-              <input 
-                value={imageUrl} onChange={e => setImageUrl(e.target.value)}
-                className="w-full bg-background border border-border rounded-xl p-2 text-white text-sm outline-none focus:border-primary"
-                placeholder="https://..."
+            
+            {imageUrl ? (
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-32 h-32 rounded-full bg-background border-2 border-border flex items-center justify-center overflow-hidden">
+                  <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                </div>
+                <p className="text-xs text-gray-400 text-center">
+                  Imagem carregada com sucesso
+                </p>
+              </div>
+            ) : (
+              <ImageUpload
+                onUploadSuccess={handleImageUploadSuccess}
+                onUploadError={handleImageUploadError}
+                folder="vehicles"
+                compress={true}
+                maxWidth={800}
+                maxHeight={800}
+                quality={0.7}
               />
-            </div>
+            )}
+            
+            {uploadError && (
+              <div className="p-3 bg-red-500/10 text-red-400 text-sm rounded-lg">
+                {uploadError}
+              </div>
+            )}
           </div>
 
           <div>

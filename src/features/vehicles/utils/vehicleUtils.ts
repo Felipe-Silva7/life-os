@@ -1,6 +1,3 @@
-import { differenceInMonths } from 'date-fns'
-import type { Vehicle, VehicleLog } from '../../../services/vehicleService'
-
 export function calculateAverageConsumption(logs: VehicleLog[]) {
   // Filtra logs de abastecimento ordenados por data (mais recente primeiro)
   const fuelLogs = logs
@@ -24,26 +21,4 @@ export function calculateAverageConsumption(logs: VehicleLog[]) {
   // Vou assumir que posso adicionar o campo `litros` na tabela logs.
   
   return 0 // Placeholder por enquanto
-}
-
-export function checkMaintenanceAlerts(vehicle: Vehicle, logs: VehicleLog[]) {
-  const alerts = []
-
-  // Última troca de óleo
-  const lastOilChange = logs.find(log => log.tipo === 'troca_oleo')
-
-  if (lastOilChange) {
-    const kmSinceOilChange = (vehicle.odometro || 0) - (lastOilChange.km || 0)
-    const monthsSinceOilChange = differenceInMonths(new Date(), new Date(lastOilChange.data))
-
-    if (kmSinceOilChange > 5000) {
-      alerts.push({ type: 'danger', message: `Troca de óleo vencida por km (${kmSinceOilChange} km rodados)` })
-    }
-    
-    if (monthsSinceOilChange > 6) {
-      alerts.push({ type: 'warning', message: `Troca de óleo vencida por tempo (${monthsSinceOilChange} meses)` })
-    }
-  }
-
-  return alerts
 }

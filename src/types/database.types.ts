@@ -114,6 +114,47 @@ export interface Database {
           created_at?: string
         }
       }
+      maintenances: {
+        Row: {
+          id: string
+          vehicle_id: string
+          user_id: string
+          service_type: string
+          description: string | null
+          cost: number | null
+          date: string
+          location: string | null
+          km: number | null
+          invoice_url: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          vehicle_id: string
+          user_id: string
+          service_type: string
+          description?: string | null
+          cost?: number | null
+          date?: string
+          location?: string | null
+          km?: number | null
+          invoice_url?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          vehicle_id?: string
+          user_id?: string
+          service_type?: string
+          description?: string | null
+          cost?: number | null
+          date?: string
+          location?: string | null
+          km?: number | null
+          invoice_url?: string | null
+          created_at?: string
+        }
+      }
       health_habits: {
         Row: {
           id: string
@@ -122,6 +163,10 @@ export interface Database {
           creatina: boolean | null
           treino: boolean | null
           pedal: boolean | null
+          whey: boolean | null
+          agua_litros: number | null
+          leitura_feita: boolean | null
+          notas: string | null
           created_at: string
         }
         Insert: {
@@ -131,6 +176,10 @@ export interface Database {
           creatina?: boolean | null
           treino?: boolean | null
           pedal?: boolean | null
+          whey?: boolean | null
+          agua_litros?: number | null
+          leitura_feita?: boolean | null
+          notas?: string | null
           created_at?: string
         }
         Update: {
@@ -140,6 +189,10 @@ export interface Database {
           creatina?: boolean | null
           treino?: boolean | null
           pedal?: boolean | null
+          whey?: boolean | null
+          agua_litros?: number | null
+          leitura_feita?: boolean | null
+          notas?: string | null
           created_at?: string
         }
       }
@@ -179,10 +232,16 @@ export interface Database {
           titulo: string
           autor: string | null
           capa_url: string | null
-          status: 'fila_espera' | 'lendo' | 'finalizado' | null
-          progresso_percentual: number | null
+          status: 'fila_espera' | 'lendo' | 'finalizado' | 'desejos' | 'abandonado' | null
+          total_pages: number | null
+          current_page: number | null
+          start_date: string | null
+          end_date: string | null
+          categories: string[] | null
+          notes: Json | null
           avaliacao: number | null
           aprendizados: string | null
+          formato: 'fisico' | 'kindle' | 'audiobook' | 'pdf' | null
           created_at: string
         }
         Insert: {
@@ -191,10 +250,16 @@ export interface Database {
           titulo: string
           autor?: string | null
           capa_url?: string | null
-          status?: 'fila_espera' | 'lendo' | 'finalizado' | null
-          progresso_percentual?: number | null
+          status?: 'fila_espera' | 'lendo' | 'finalizado' | 'desejos' | 'abandonado' | null
+          total_pages?: number | null
+          current_page?: number | null
+          start_date?: string | null
+          end_date?: string | null
+          categories?: string[] | null
+          notes?: Json | null
           avaliacao?: number | null
           aprendizados?: string | null
+          formato?: 'fisico' | 'kindle' | 'audiobook' | 'pdf' | null
           created_at?: string
         }
         Update: {
@@ -203,10 +268,402 @@ export interface Database {
           titulo?: string
           autor?: string | null
           capa_url?: string | null
-          status?: 'fila_espera' | 'lendo' | 'finalizado' | null
-          progresso_percentual?: number | null
+          status?: 'fila_espera' | 'lendo' | 'finalizado' | 'desejos' | 'abandonado' | null
+          total_pages?: number | null
+          current_page?: number | null
+          start_date?: string | null
+          end_date?: string | null
+          categories?: string[] | null
+          notes?: Json | null
           avaliacao?: number | null
           aprendizados?: string | null
+          formato?: 'fisico' | 'kindle' | 'audiobook' | 'pdf' | null
+          created_at?: string
+        }
+      }
+      reading_sessions: {
+        Row: {
+          id: string
+          book_id: string
+          user_id: string
+          data: string
+          paginas_lidas: number
+          pagina_inicial: number | null
+          pagina_final: number | null
+          duracao_minutos: number | null
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          book_id: string
+          user_id: string
+          data?: string
+          paginas_lidas: number
+          pagina_inicial?: number | null
+          pagina_final?: number | null
+          duracao_minutos?: number | null
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          book_id?: string
+          user_id?: string
+          data?: string
+          paginas_lidas?: number
+          pagina_inicial?: number | null
+          pagina_final?: number | null
+          duracao_minutos?: number | null
+          notas?: string | null
+          created_at?: string
+        }
+      }
+      reading_quotes: {
+        Row: {
+          id: string
+          book_id: string
+          user_id: string
+          texto: string
+          pagina: number | null
+          capitulo: string | null
+          favorito: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          book_id: string
+          user_id: string
+          texto: string
+          pagina?: number | null
+          capitulo?: string | null
+          favorito?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          book_id?: string
+          user_id?: string
+          texto?: string
+          pagina?: number | null
+          capitulo?: string | null
+          favorito?: boolean
+          created_at?: string
+        }
+      }
+      financial_fixed_expenses: {
+        Row: {
+          id: string
+          user_id: string
+          nome: string
+          categoria: string
+          valor: number
+          frequencia: 'mensal' | 'semanal' | 'anual'
+          dia_vencimento: number
+          ativo: boolean
+          observacoes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          nome: string
+          categoria: string
+          valor: number
+          frequencia?: 'mensal' | 'semanal' | 'anual'
+          dia_vencimento: number
+          ativo?: boolean
+          observacoes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          nome?: string
+          categoria?: string
+          valor?: number
+          frequencia?: 'mensal' | 'semanal' | 'anual'
+          dia_vencimento?: number
+          ativo?: boolean
+          observacoes?: string | null
+          created_at?: string
+        }
+      }
+      financial_transactions: {
+        Row: {
+          id: string
+          user_id: string
+          descricao: string
+          valor: number
+          tipo: 'receita' | 'despesa'
+          categoria: string
+          data: string
+          status: 'pago' | 'pendente' | 'agendado'
+          metodo_pagamento: 'pix' | 'cartao_credito' | 'cartao_debito' | 'dinheiro' | 'boleto' | 'outro' | null
+          fixed_expense_id: string | null
+          vehicle_log_id: string | null
+          observacoes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          descricao: string
+          valor: number
+          tipo: 'receita' | 'despesa'
+          categoria: string
+          data?: string
+          status?: 'pago' | 'pendente' | 'agendado'
+          metodo_pagamento?: 'pix' | 'cartao_credito' | 'cartao_debito' | 'dinheiro' | 'boleto' | 'outro' | null
+          fixed_expense_id?: string | null
+          vehicle_log_id?: string | null
+          observacoes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          descricao?: string
+          valor?: number
+          tipo?: 'receita' | 'despesa'
+          categoria?: string
+          data?: string
+          status?: 'pago' | 'pendente' | 'agendado'
+          metodo_pagamento?: 'pix' | 'cartao_credito' | 'cartao_debito' | 'dinheiro' | 'boleto' | 'outro' | null
+          fixed_expense_id?: string | null
+          vehicle_log_id?: string | null
+          observacoes?: string | null
+          created_at?: string
+        }
+      }
+      gym_workout_plans: {
+        Row: {
+          id: string
+          user_id: string
+          nome: string
+          descricao: string | null
+          dia_semana: string | null
+          ativo: boolean
+          ordem: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          nome: string
+          descricao?: string | null
+          dia_semana?: string | null
+          ativo?: boolean
+          ordem?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          nome?: string
+          descricao?: string | null
+          dia_semana?: string | null
+          ativo?: boolean
+          ordem?: number
+          created_at?: string
+        }
+      }
+      gym_exercises: {
+        Row: {
+          id: string
+          workout_plan_id: string
+          user_id: string
+          nome: string
+          grupo_muscular: string
+          series: number
+          repeticoes: string | null
+          carga_padrao: number
+          descanso_segundos: number
+          observacoes: string | null
+          ordem: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          workout_plan_id: string
+          user_id: string
+          nome: string
+          grupo_muscular: string
+          series?: number
+          repeticoes?: string | null
+          carga_padrao?: number
+          descanso_segundos?: number
+          observacoes?: string | null
+          ordem?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          workout_plan_id?: string
+          user_id?: string
+          nome?: string
+          grupo_muscular?: string
+          series?: number
+          repeticoes?: string | null
+          carga_padrao?: number
+          descanso_segundos?: number
+          observacoes?: string | null
+          ordem?: number
+          created_at?: string
+        }
+      }
+      gym_workout_sessions: {
+        Row: {
+          id: string
+          user_id: string
+          workout_plan_id: string | null
+          workout_name: string
+          data: string
+          duracao_minutos: number | null
+          observacoes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          workout_plan_id?: string | null
+          workout_name: string
+          data?: string
+          duracao_minutos?: number | null
+          observacoes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          workout_plan_id?: string | null
+          workout_name?: string
+          data?: string
+          duracao_minutos?: number | null
+          observacoes?: string | null
+          created_at?: string
+        }
+      }
+      gym_workout_logs: {
+        Row: {
+          id: string
+          session_id: string
+          exercise_id: string | null
+          user_id: string
+          exercise_name: string
+          serie_numero: number
+          repeticoes: number
+          carga_kg: number
+          rpe: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          session_id: string
+          exercise_id?: string | null
+          user_id: string
+          exercise_name: string
+          serie_numero: number
+          repeticoes: number
+          carga_kg: number
+          rpe?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          session_id?: string
+          exercise_id?: string | null
+          user_id?: string
+          exercise_name?: string
+          serie_numero?: number
+          repeticoes?: number
+          carga_kg?: number
+          rpe?: number | null
+          created_at?: string
+        }
+      }
+      gym_body_measurements: {
+        Row: {
+          id: string
+          user_id: string
+          data: string
+          peso: number
+          gordura_percentual: number | null
+          braco_direito: number | null
+          braco_esquerdo: number | null
+          peitoral: number | null
+          cintura: number | null
+          coxa_direita: number | null
+          coxa_esquerda: number | null
+          observacoes: string | null
+          foto_url: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          data?: string
+          peso: number
+          gordura_percentual?: number | null
+          braco_direito?: number | null
+          braco_esquerdo?: number | null
+          peitoral?: number | null
+          cintura?: number | null
+          coxa_direita?: number | null
+          coxa_esquerda?: number | null
+          observacoes?: string | null
+          foto_url?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          data?: string
+          peso?: number
+          gordura_percentual?: number | null
+          braco_direito?: number | null
+          braco_esquerdo?: number | null
+          peitoral?: number | null
+          cintura?: number | null
+          coxa_direita?: number | null
+          coxa_esquerda?: number | null
+          observacoes?: string | null
+          foto_url?: string | null
+          created_at?: string
+        }
+      }
+      user_notifications_settings: {
+        Row: {
+          id: string
+          user_id: string
+          notificacoes_ativas: boolean
+          hora_creatina: string | null
+          hora_whey: string | null
+          hora_treino: string | null
+          hora_leitura: string | null
+          aviso_contas: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          notificacoes_ativas?: boolean
+          hora_creatina?: string | null
+          hora_whey?: string | null
+          hora_treino?: string | null
+          hora_leitura?: string | null
+          aviso_contas?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          notificacoes_ativas?: boolean
+          hora_creatina?: string | null
+          hora_whey?: string | null
+          hora_treino?: string | null
+          hora_leitura?: string | null
+          aviso_contas?: boolean
           created_at?: string
         }
       }

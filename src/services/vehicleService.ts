@@ -3,6 +3,7 @@ import type { Database } from '../types/database.types'
 
 export type Vehicle = Database['public']['Tables']['vehicles']['Row']
 export type VehicleLog = Database['public']['Tables']['vehicle_logs']['Row']
+export type Maintenance = Database['public']['Tables']['maintenances']['Row']
 
 export const vehicleService = {
   async getVehicles() {
@@ -73,14 +74,77 @@ export const vehicleService = {
     return data
   },
 
-  async getTotalExpenses() {
-    // Calcula o total de gastos de todos os veículos do usuário
+  async deleteVehicleLog(id: string) {
+    const { error } = await (supabase.from('vehicle_logs') as any)
+      .delete()
+      .eq('id', id)
+    
+    if (error) throw error
+  },
+
+  async updateVehicleLog(id: string, updates: Database['public']['Tables']['vehicle_logs']['Update']) {
     const { data, error } = await (supabase.from('vehicle_logs') as any)
-      .select('valor')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) throw error
+    return data
+  },
+
+  async getVehicleExpenses(vehicleId?: string) {
+    let query = supabase.from('vehicle_logs').select('valor') as any
+
+    if (vehicleId) {
+      query = query.eq('vehicle_id', vehicleId)
+    }
+    
+    const { data, error } = await query
     
     if (error) throw error
     
     const total = (data as Array<{ valor: number | null }>).reduce((acc, curr) => acc + (curr.valor || 0), 0)
     return total
+  },
+
+  // Maintenance functions
+  async getMaintenances(vehicleId: string) {
+    const { data, error } = await (supabase.from('maintenances') as any)
+      .select('*')
+      .eq('vehicle_id', vehicleId)
+      .order('date', { ascending: false })
+    
+    if (error) throw error
+    return data
+  },
+
+  async addMaintenance(maintenance: Database['public']['Tables']['maintenances']['Insert']) {
+    const { data, error } = await (supabase.from('maintenances') as any)
+      .insert(maintenance)
+      .select()
+      .single()
+    
+    if (error) throw error
+    return data
+  },
+
+  async updateMaintenance(id: string, updates: Database['public']['Tables']['maintenances']['Update']) {
+    const { data, error } = await (supabase.from('maintenances') as any)
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) throw error
+    return data
+  },
+
+  async deleteMaintenance(id: string) {
+    const { error } = await (supabase.from('maintenances') as any)
+      .delete()
+      .eq('id', id)
+    
+    if (error) throw error
   }
 }
