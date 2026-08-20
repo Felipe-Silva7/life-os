@@ -10,7 +10,8 @@ import {
   TrendingUp,
   Clock,
   Printer,
-  BookOpen
+  BookOpen,
+  X
 } from 'lucide-react'
 import {
   useWorkoutPlan,
@@ -22,8 +23,11 @@ import { ExerciseProgressChart } from '../components/ExerciseProgressChart'
 import { LiveWorkoutModal } from '../components/LiveWorkoutModal'
 import { PrintWorkoutSheet } from '../components/PrintWorkoutSheet'
 import { triggerPrint } from '../../../utils/printUtils'
+import {
+  exerciseDatasetService,
+  type ExerciseDatasetItem
+} from '../../../services/exerciseDatasetService'
 import type { GymExercise } from '../../../services/gymService'
-import type { ExerciseDatasetItem } from '../../../services/exerciseDatasetService'
 
 export function WorkoutRoutineDetails() {
   const { id } = useParams<{ id: string }>()
@@ -37,6 +41,7 @@ export function WorkoutRoutineDetails() {
   const [editingExercise, setEditingExercise] = useState<GymExercise | null>(null)
   const [selectedExerciseForChart, setSelectedExerciseForChart] = useState<string | null>(null)
   const [isLiveWorkoutOpen, setIsLiveWorkoutOpen] = useState(false)
+  const [previewGifExercise, setPreviewGifExercise] = useState<ExerciseDatasetItem | null>(null)
 
   if (isLoading) {
     return <div className="p-8 text-center text-xs text-gray-500">Carregando ficha de treino...</div>
@@ -165,86 +170,151 @@ export function WorkoutRoutineDetails() {
               </div>
             </div>
           ) : (
-            plan.gym_exercises?.map((ex, index) => (
-              <div key={ex.id || index} className="glass-card p-4 space-y-3 rounded-2xl group">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                      {index + 1}
+            plan.gym_exercises?.map((ex, index) => {
+              const matchedItem = exerciseDatasetService.findExerciseByName(ex.nome)
+
+              return (
+                <div key={ex.id || index} className="glass-card p-4 space-y-3 rounded-2xl group">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      {/* GIF animation thumbnail if matched, or index badge */}
+                      {matchedItem ? (
+                        <div
+                          onClick={() => setPreviewGifExercise(matchedItem)}
+                          className="w-12 h-12 rounded-xl overflow-hidden bg-black/60 border border-emerald-500/30 cursor-pointer relative hover:border-emerald-400 transition-all shrink-0"
+                          title="Clique para ver animação de execução"
+                        >
+                          <img
+                            src={matchedItem.gif_url || matchedItem.image_url}
+                            alt={ex.nome}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
+                          {index + 1}
+                        </div>
+                      )}
+
+                      <div>
+                        <h3 className="font-bold text-sm text-white">{ex.nome}</h3>
+                        <span className="text-[11px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-md">
+                          {ex.grupo_muscular}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-bold text-sm text-white">{ex.nome}</h3>
-                      <span className="text-[11px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-md">
-                        {ex.grupo_muscular}
-                      </span>
+
+                    <div className="flex items-center gap-1">
+                      {matchedItem && (
+                        <button
+                          onClick={() => setPreviewGifExercise(matchedItem)}
+                          className="p-1.5 rounded-lg text-xs flex items-center gap-1 text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                          title="Ver animação"
+                        >
+                          <Play size={14} />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setSelectedExerciseForChart(selectedExerciseForChart === ex.nome ? null : ex.nome)}
+                        className={`p-1.5 rounded-lg text-xs flex items-center gap-1 transition-colors ${
+                          selectedExerciseForChart === ex.nome
+                            ? 'bg-primary text-white'
+                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                        }`}
+                        title="Ver histórico de evolução"
+                      >
+                        <TrendingUp size={14} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditingExercise(ex)
+                          setSelectedCatalogExercise(null)
+                          setIsExerciseModalOpen(true)
+                        }}
+                        className="p-1.5 text-gray-400 hover:text-white transition-colors"
+                        title="Editar"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(ex.id)}
+                        className="p-1.5 text-gray-400 hover:text-rose-400 transition-colors"
+                        title="Excluir"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setSelectedExerciseForChart(selectedExerciseForChart === ex.nome ? null : ex.nome)}
-                      className={`p-1.5 rounded-lg text-xs flex items-center gap-1 transition-colors ${
-                        selectedExerciseForChart === ex.nome
-                          ? 'bg-primary text-white'
-                          : 'text-gray-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Ver histórico de evolução"
-                    >
-                      <TrendingUp size={14} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setEditingExercise(ex)
-                        setSelectedCatalogExercise(null)
-                        setIsExerciseModalOpen(true)
-                      }}
-                      className="p-1.5 text-gray-400 hover:text-white transition-colors"
-                      title="Editar"
-                    >
-                      <Edit2 size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(ex.id)}
-                      className="p-1.5 text-gray-400 hover:text-rose-400 transition-colors"
-                      title="Excluir"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                  {/* Informações da Série & Carga */}
+                  <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/40 text-center">
+                    <div className="bg-background/60 p-2 rounded-xl">
+                      <span className="text-[10px] text-gray-500 uppercase font-medium">Séries x Reps</span>
+                      <p className="text-xs font-bold text-white">{ex.series}x {ex.repeticoes}</p>
+                    </div>
+                    <div className="bg-background/60 p-2 rounded-xl">
+                      <span className="text-[10px] text-gray-500 uppercase font-medium">Carga Atual</span>
+                      <p className="text-xs font-bold text-emerald-400">{ex.carga_padrao || 0} kg</p>
+                    </div>
+                    <div className="bg-background/60 p-2 rounded-xl">
+                      <span className="text-[10px] text-gray-500 uppercase font-medium">Descanso</span>
+                      <p className="text-xs font-bold text-white">{ex.descanso_segundos || 60}s</p>
+                    </div>
                   </div>
+
+                  {ex.observacoes && (
+                    <p className="text-[11px] text-gray-400 italic bg-white/5 p-2 rounded-xl">
+                      💡 {ex.observacoes}
+                    </p>
+                  )}
+
+                  {/* Gráfico de Evolução inline se clicado */}
+                  {selectedExerciseForChart === ex.nome && (
+                    <div className="pt-2 animate-in fade-in">
+                      <ExerciseProgressChart exerciseName={ex.nome} />
+                    </div>
+                  )}
                 </div>
-
-                {/* Informações da Série & Carga */}
-                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/40 text-center">
-                  <div className="bg-background/60 p-2 rounded-xl">
-                    <span className="text-[10px] text-gray-500 uppercase font-medium">Séries x Reps</span>
-                    <p className="text-xs font-bold text-white">{ex.series}x {ex.repeticoes}</p>
-                  </div>
-                  <div className="bg-background/60 p-2 rounded-xl">
-                    <span className="text-[10px] text-gray-500 uppercase font-medium">Carga Atual</span>
-                    <p className="text-xs font-bold text-emerald-400">{ex.carga_padrao || 0} kg</p>
-                  </div>
-                  <div className="bg-background/60 p-2 rounded-xl">
-                    <span className="text-[10px] text-gray-500 uppercase font-medium">Descanso</span>
-                    <p className="text-xs font-bold text-white">{ex.descanso_segundos || 60}s</p>
-                  </div>
-                </div>
-
-                {ex.observacoes && (
-                  <p className="text-[11px] text-gray-400 italic bg-white/5 p-2 rounded-xl">
-                    💡 {ex.observacoes}
-                  </p>
-                )}
-
-                {/* Gráfico de Evolução inline se clicado */}
-                {selectedExerciseForChart === ex.nome && (
-                  <div className="pt-2 animate-in fade-in">
-                    <ExerciseProgressChart exerciseName={ex.nome} />
-                  </div>
-                )}
-              </div>
-            ))
+              )
+            })
           )}
         </div>
+
+        {/* Modal de Prévia Rápida do GIF de Execução */}
+        {previewGifExercise && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-surface border border-border w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+              <div className="flex justify-between items-center">
+                <h3 className="text-base font-bold text-white">{previewGifExercise.name_pt}</h3>
+                <button
+                  onClick={() => setPreviewGifExercise(null)}
+                  className="p-1.5 text-gray-400 hover:text-white rounded-full bg-background"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="bg-black/60 p-2 rounded-2xl border border-white/10 flex justify-center">
+                <img
+                  src={previewGifExercise.gif_url}
+                  alt={previewGifExercise.name_pt}
+                  className="max-h-60 rounded-xl object-contain"
+                />
+              </div>
+
+              <p className="text-xs text-gray-300 italic">
+                🎯 {previewGifExercise.target_muscle_pt} • ⚙️ {previewGifExercise.equipment_pt}
+              </p>
+
+              <button
+                onClick={() => setPreviewGifExercise(null)}
+                className="w-full py-2.5 bg-primary hover:bg-primaryHover text-white text-xs font-bold rounded-xl"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Exercise Modal */}
         {isExerciseModalOpen && (

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Search, Dumbbell, Info, X, ChevronRight, BookOpen } from 'lucide-react'
+import { ArrowLeft, Search, Dumbbell, Info, X, ChevronRight, Play, ExternalLink } from 'lucide-react'
 import {
   exerciseDatasetService,
   MUSCLE_GROUPS_FILTER,
@@ -32,7 +32,7 @@ export function ExerciseCatalog() {
           </button>
           <div>
             <h1 className="text-xl font-bold">Catálogo de Exercícios</h1>
-            <p className="text-xs text-gray-400">Guia de execução e biomecânica</p>
+            <p className="text-xs text-gray-400">Guia de execução com animações e biomecânica</p>
           </div>
         </div>
 
@@ -76,11 +76,11 @@ export function ExerciseCatalog() {
         </div>
       </div>
 
-      {/* Exercise Grid */}
+      {/* Exercise Grid with Animated GIFs */}
       <div className="space-y-3">
         <div className="flex justify-between items-center px-1">
           <span className="text-xs text-gray-400">
-            Mostrando <strong>{exercises.length}</strong> exercícios
+            Mostrando <strong>{exercises.length}</strong> exercícios com animação
           </span>
         </div>
 
@@ -89,22 +89,33 @@ export function ExerciseCatalog() {
             <div
               key={ex.id}
               onClick={() => setSelectedExercise(ex)}
-              className="glass-card p-4 rounded-2xl flex items-center justify-between cursor-pointer hover:border-primary/50 transition-all group"
+              className="glass-card p-3.5 rounded-2xl flex items-center justify-between cursor-pointer hover:border-primary/50 transition-all group"
             >
-              <div className="space-y-1.5 pr-2">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3.5 pr-2">
+                {/* Animated GIF Thumbnail */}
+                <div className="w-16 h-16 rounded-xl overflow-hidden bg-black/50 border border-white/10 shrink-0 flex items-center justify-center relative">
+                  <img
+                    src={ex.gif_url || ex.image_url}
+                    alt={ex.name_pt}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
+                </div>
+
+                <div className="space-y-1">
                   <h3 className="font-bold text-sm text-white group-hover:text-primary transition-colors">
                     {ex.name_pt}
                   </h3>
-                </div>
-                <p className="text-[11px] text-gray-400 italic">{ex.name}</p>
-                <div className="flex items-center gap-2 text-[11px] pt-1">
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-medium">
-                    🎯 {ex.target_muscle_pt}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-white/5 text-gray-300 font-medium">
-                    ⚙️ {ex.equipment_pt}
-                  </span>
+                  <p className="text-[11px] text-gray-400 italic capitalize">{ex.name}</p>
+                  <div className="flex items-center gap-1.5 text-[10px] pt-0.5">
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-medium">
+                      🎯 {ex.target_muscle_pt}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white/5 text-gray-300 font-medium">
+                      ⚙️ {ex.equipment_pt}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -116,17 +127,17 @@ export function ExerciseCatalog() {
         </div>
       </div>
 
-      {/* Detailed Inspection Modal */}
+      {/* Detailed Inspection Modal with Full-size Animated GIF */}
       {selectedExercise && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface border border-border w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 max-h-[90dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-surface border border-border w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
             <div className="flex justify-between items-start">
               <div>
                 <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
-                  Detalhes do Exercício
+                  Execução & Biomecânica
                 </span>
-                <h2 className="text-xl font-bold text-white">{selectedExercise.name_pt}</h2>
-                <p className="text-xs text-gray-400 italic">{selectedExercise.name}</p>
+                <h2 className="text-lg sm:text-xl font-bold text-white">{selectedExercise.name_pt}</h2>
+                <p className="text-xs text-gray-400 italic capitalize">{selectedExercise.name}</p>
               </div>
               <button
                 onClick={() => setSelectedExercise(null)}
@@ -136,14 +147,26 @@ export function ExerciseCatalog() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="glass-card p-3 rounded-2xl space-y-1">
-                <span className="text-[10px] text-gray-400 uppercase font-semibold">Músculo Principal</span>
-                <p className="font-bold text-emerald-400 text-sm">{selectedExercise.target_muscle_pt}</p>
+            {/* Big Animated GIF Player */}
+            <div className="w-full bg-black/60 rounded-2xl border border-white/10 p-2 flex flex-col items-center justify-center overflow-hidden">
+              <img
+                src={selectedExercise.gif_url}
+                alt={selectedExercise.name_pt}
+                className="max-h-56 sm:max-h-64 rounded-xl object-contain"
+              />
+              <span className="text-[9px] text-gray-500 mt-1">
+                © Gym visual • dataset hasaneyldrm/exercises-dataset
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="glass-card p-3 rounded-2xl space-y-0.5">
+                <span className="text-[10px] text-gray-400 uppercase font-semibold">Músculo Alvo</span>
+                <p className="font-bold text-emerald-400 text-xs sm:text-sm">{selectedExercise.target_muscle_pt}</p>
               </div>
-              <div className="glass-card p-3 rounded-2xl space-y-1">
+              <div className="glass-card p-3 rounded-2xl space-y-0.5">
                 <span className="text-[10px] text-gray-400 uppercase font-semibold">Equipamento</span>
-                <p className="font-bold text-white text-sm">{selectedExercise.equipment_pt}</p>
+                <p className="font-bold text-white text-xs sm:text-sm">{selectedExercise.equipment_pt}</p>
               </div>
             </div>
 
@@ -151,7 +174,7 @@ export function ExerciseCatalog() {
               <h3 className="text-xs font-bold text-gray-300 uppercase tracking-wider">
                 Como Executar Corretamente:
               </h3>
-              <ol className="space-y-2.5 text-xs text-gray-200 list-decimal list-inside bg-background/50 p-4 rounded-2xl border border-border leading-relaxed">
+              <ol className="space-y-2 text-xs text-gray-200 list-decimal list-inside bg-background/50 p-3.5 rounded-2xl border border-border leading-relaxed">
                 {selectedExercise.instruction_steps_pt.map((step, idx) => (
                   <li key={idx}>
                     <span>{step}</span>
@@ -164,7 +187,7 @@ export function ExerciseCatalog() {
               onClick={() => {
                 navigate('/gym')
               }}
-              className="w-full py-3 bg-primary hover:bg-primaryHover text-white font-bold text-sm rounded-2xl shadow-lg shadow-primary/25 transition-all"
+              className="w-full py-3 bg-primary hover:bg-primaryHover text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg shadow-primary/25 transition-all"
             >
               Ir para Minhas Fichas de Treino
             </button>

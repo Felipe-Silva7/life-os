@@ -27,10 +27,11 @@ describe('Exercise Dataset Service', () => {
     expect(squatResults.length).toBeGreaterThan(0)
   })
 
-  it('retrieves exercise by ID with instruction steps', () => {
-    const item = exerciseDatasetService.getExerciseById('ex_001')
+  it('retrieves exercise by ID with instruction steps and gif url', () => {
+    const item = exerciseDatasetService.getExerciseById('0025')
     expect(item).toBeDefined()
     expect(item?.name_pt).toBe('Supino Reto com Barra')
+    expect(item?.gif_url).toContain('.gif')
     expect(item?.instruction_steps_pt.length).toBeGreaterThan(0)
   })
 })
