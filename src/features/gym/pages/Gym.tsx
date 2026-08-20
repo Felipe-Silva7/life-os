@@ -14,6 +14,7 @@ import {
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { Link } from 'react-router-dom'
+import { formatDateSafe } from '../../../utils/dateUtils'
 import {
   useWorkoutPlans,
   useWorkoutSessions,
@@ -167,7 +168,7 @@ export function Gym() {
                     <div>
                       <h4 className="font-bold text-sm text-white">{session.workout_name}</h4>
                       <p className="text-[11px] text-gray-400">
-                        {format(new Date(session.data), "EEEE, d 'de' MMMM", { locale: ptBR })}
+                        {formatDateSafe(session.data, "EEEE, d 'de' MMMM")}
                       </p>
                     </div>
                   </div>

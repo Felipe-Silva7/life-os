@@ -21,6 +21,10 @@ begin
     if not exists (select 1 from information_schema.columns where table_name = 'health_habits' and column_name = 'notas') then
         alter table public.health_habits add column notas text;
     end if;
+
+    if not exists (select 1 from pg_constraint where conname = 'health_habits_user_id_data_key') then
+        alter table public.health_habits add constraint health_habits_user_id_data_key unique (user_id, data);
+    end if;
 end $$;
 
 -- 2. MÓDULO FINANCEIRO

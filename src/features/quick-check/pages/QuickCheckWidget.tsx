@@ -18,11 +18,12 @@ import { ptBR } from 'date-fns/locale'
 import { useHealthHabits, useUpdateHabit } from '../../health/hooks/useHealth'
 import { useAuth } from '../../../context/AuthContext'
 import { TransactionModal } from '../../finance/components/TransactionModal'
+import { getTodayDateString } from '../../../utils/dateUtils'
 
 export function QuickCheckWidget() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const today = new Date().toISOString().split('T')[0]
+  const today = getTodayDateString()
   
   const { data: habits, isLoading } = useHealthHabits(today)
   const updateHabit = useUpdateHabit()

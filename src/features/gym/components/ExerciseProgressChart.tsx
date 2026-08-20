@@ -1,5 +1,5 @@
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts'
-import { format } from 'date-fns'
+import { formatDateSafe } from '../../../utils/dateUtils'
 import { useExerciseProgress } from '../hooks/useGym'
 
 interface ExerciseProgressChartProps {
@@ -27,7 +27,7 @@ export function ExerciseProgressChart({ exerciseName }: ExerciseProgressChartPro
   const chartData = Object.entries(dataMap)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, carga]) => ({
-      date: format(new Date(date), 'dd/MM'),
+      date: formatDateSafe(date, 'dd/MM'),
       carga
     }))
 

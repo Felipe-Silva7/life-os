@@ -1,23 +1,24 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Zap, CheckCircle2 } from 'lucide-react'
-import { format, subDays, isSameDay } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { subDays, isSameDay } from 'date-fns'
 import { useHealthHabits, useUpdateHabit, useHealthHistory } from '../../hooks/useHealth'
+import { useAuth } from '../../../../context/AuthContext'
+import { getTodayDateString, formatDateSafe } from '../../../../utils/dateUtils'
 import { clsx } from 'clsx'
 
 export function CreatinaPage() {
   const navigate = useNavigate()
-  const today = new Date().toISOString().split('T')[0]
+  const { user } = useAuth()
+  const today = getTodayDateString()
   
   const { data: habits, isLoading } = useHealthHabits(today)
   const { data: history } = useHealthHistory()
   const updateHabit = useUpdateHabit()
 
   const handleToggle = async () => {
-    const { data: { user } } = await import('../../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
     if (!user) return
 
-    const current = habits || { user_id: user.id, data: today, creatina: false, treino: false, pedal: false }
+    const current = habits || { user_id: user.id, data: today }
     
     updateHabit.mutate({
       ...current,
@@ -27,22 +28,26 @@ export function CreatinaPage() {
     })
   }
 
-  // Generate calendar days (last 30 days for better view)
+  // Generate calendar days (last 14 days)
   const calendarDays = Array.from({ length: 14 }).map((_, i) => {
     const d = subDays(new Date(), 13 - i)
-    const dateStr = d.toISOString().split('T')[0]
+    const year = d.getFullYear()
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    const dateStr = `${year}-${month}-${day}`
     const dayRecord = history?.find(h => h.data === dateStr)
     return {
       date: d,
-      isCompleted: dayRecord?.creatina,
+      dateStr,
+      isCompleted: !!dayRecord?.creatina,
       isToday: isSameDay(d, new Date())
     }
   })
 
-  if (isLoading) return <div className="p-4">Carregando...</div>
+  if (isLoading) return <div className="p-4 text-white text-xs">Carregando...</div>
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-24 text-white">
       <header className="flex items-center gap-4">
         <button 
           onClick={() => navigate(-1)}
@@ -52,7 +57,7 @@ export function CreatinaPage() {
         </button>
         <div>
           <h1 className="text-xl font-bold">Creatina</h1>
-          <p className="text-sm text-gray-400">Suplementação diária</p>
+          <p className="text-sm text-gray-400">Suplementação diária (3g - 5g)</p>
         </div>
       </header>
 
@@ -79,7 +84,7 @@ export function CreatinaPage() {
           {calendarDays.map((day, i) => (
             <div key={i} className="flex flex-col items-center gap-2">
                <span className="text-[10px] text-gray-500 uppercase font-medium">
-                  {format(day.date, 'EEE', { locale: ptBR }).slice(0, 3)}
+                  {formatDateSafe(day.dateStr, 'EEE').slice(0, 3)}
                </span>
                <div className={clsx(
                  "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all relative",
@@ -98,7 +103,7 @@ export function CreatinaPage() {
                    "absolute -bottom-5 text-[10px]",
                    day.isToday ? "text-primary font-bold" : "text-gray-600"
                  )}>
-                   {format(day.date, 'd')}
+                   {formatDateSafe(day.dateStr, 'd')}
                  </span>
                </div>
             </div>

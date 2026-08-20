@@ -7,6 +7,7 @@ import {
 import { useFixedExpenses, useDeleteFixedExpense, useAddTransaction } from '../hooks/useFinance'
 import { FixedExpenseModal } from './FixedExpenseModal'
 import { useAuth } from '../../../context/AuthContext'
+import { getTodayDateString } from '../../../utils/dateUtils'
 
 export function FixedExpensesManager() {
   const { user } = useAuth()
@@ -31,7 +32,7 @@ export function FixedExpensesManager() {
 
   const handleQuickPay = async (expense: FixedExpense) => {
     if (!user) return
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayDateString()
 
     await addTransaction.mutateAsync({
       user_id: user.id,

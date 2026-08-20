@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { format, subMonths, addMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { formatDateSafe } from '../../../utils/dateUtils'
 import {
   FINANCE_CATEGORIES,
   type Transaction,
@@ -289,7 +290,7 @@ export function Finance() {
                       <div>
                         <p className="font-semibold text-sm text-white">{t.descricao}</p>
                         <p className="text-[11px] text-gray-400">
-                          {format(new Date(t.data), 'dd/MM/yyyy')} • {cat?.label.split('(')[0].trim()}
+                          {formatDateSafe(t.data, 'dd/MM/yyyy')} • {cat?.label.split('(')[0].trim()}
                         </p>
                       </div>
                     </div>
@@ -470,7 +471,7 @@ export function Finance() {
                       <div>
                         <h4 className="font-semibold text-sm text-white">{t.descricao}</h4>
                         <div className="flex items-center gap-2 text-[11px] text-gray-400">
-                          <span>{format(new Date(t.data), 'dd/MM/yyyy')}</span>
+                          <span>{formatDateSafe(t.data, 'dd/MM/yyyy')}</span>
                           <span>•</span>
                           <span>{cat?.label.split('(')[0].trim()}</span>
                           {t.status === 'pendente' && (

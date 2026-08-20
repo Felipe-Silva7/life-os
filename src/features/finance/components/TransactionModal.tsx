@@ -7,6 +7,7 @@ import {
 } from '../../../services/financeService'
 import { useAddTransaction, useUpdateTransaction } from '../hooks/useFinance'
 import { useAuth } from '../../../context/AuthContext'
+import { getTodayDateString } from '../../../utils/dateUtils'
 
 interface TransactionModalProps {
   transaction?: Transaction | null
@@ -23,7 +24,7 @@ export function TransactionModal({ transaction, onClose, defaultType = 'despesa'
   const [descricao, setDescricao] = useState(transaction?.descricao || '')
   const [valor, setValor] = useState(transaction?.valor ? String(transaction.valor) : '')
   const [categoria, setCategoria] = useState(transaction?.categoria || 'alimentacao')
-  const [data, setData] = useState(transaction?.data || new Date().toISOString().split('T')[0])
+  const [data, setData] = useState(transaction?.data || getTodayDateString())
   const [status, setStatus] = useState<'pago' | 'pendente' | 'agendado'>(transaction?.status || 'pago')
   const [metodoPagamento, setMetodoPagamento] = useState<any>(transaction?.metodo_pagamento || 'pix')
   const [observacoes, setObservacoes] = useState(transaction?.observacoes || '')

@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom'
 import { useHealthHabits } from '../../health/hooks/useHealth'
 import { useFixedExpenses } from '../../finance/hooks/useFinance'
 import { notificationService } from '../../../services/notificationService'
+import { getTodayDateString } from '../../../utils/dateUtils'
 
 export function NotificationBanner() {
-  const today = new Date().toISOString().split('T')[0]
+  const today = getTodayDateString()
   const currentDayOfMonth = new Date().getDate()
   const { data: habits } = useHealthHabits(today)
   const { data: fixedExpenses } = useFixedExpenses()

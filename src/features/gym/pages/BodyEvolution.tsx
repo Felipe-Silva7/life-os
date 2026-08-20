@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { formatDateSafe } from '../../../utils/dateUtils'
 import {
   ResponsiveContainer,
   LineChart,
@@ -42,7 +43,7 @@ export function BodyEvolution() {
     ? [...measurements]
         .sort((a, b) => a.data.localeCompare(b.data))
         .map(m => ({
-          date: format(new Date(m.data), 'dd/MM'),
+          date: formatDateSafe(m.data, 'dd/MM'),
           peso: m.peso,
           bf: m.gordura_percentual || undefined
         }))
@@ -152,7 +153,7 @@ export function BodyEvolution() {
                   <div>
                     <span className="text-base font-bold text-white">{m.peso} kg</span>
                     <p className="text-[11px] text-gray-400">
-                      {format(new Date(m.data), "EEEE, d 'de' MMMM", { locale: ptBR })}
+                      {formatDateSafe(m.data, "EEEE, d 'de' MMMM")}
                     </p>
                   </div>
                 </div>

@@ -31,12 +31,14 @@ import { NotificationBanner } from '../../notifications/components/NotificationB
 import { TransactionModal } from '../../finance/components/TransactionModal'
 import { ReadingSessionModal } from '../../library/components/ReadingSessionModal'
 import { LiveWorkoutModal } from '../../gym/components/LiveWorkoutModal'
-import type { WorkoutPlan, GymExercise, Book } from '../../../services/libraryService'
+import { getTodayDateString } from '../../../utils/dateUtils'
+import type { WorkoutPlan, GymExercise } from '../../../services/gymService'
+import type { Book } from '../../../services/libraryService'
 
 export function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const today = new Date().toISOString().split('T')[0]
+  const today = getTodayDateString()
   const yearMonth = format(new Date(), 'yyyy-MM')
 
   // Modais rápidos

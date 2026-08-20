@@ -1,20 +1,21 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Milk, CheckCircle2 } from 'lucide-react'
-import { format, subDays, isSameDay } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { subDays, isSameDay } from 'date-fns'
 import { useHealthHabits, useUpdateHabit, useHealthHistory } from '../../hooks/useHealth'
+import { useAuth } from '../../../../context/AuthContext'
+import { getTodayDateString, formatDateSafe } from '../../../../utils/dateUtils'
 import { clsx } from 'clsx'
 
 export function WheyPage() {
   const navigate = useNavigate()
-  const today = new Date().toISOString().split('T')[0]
+  const { user } = useAuth()
+  const today = getTodayDateString()
   
   const { data: habits, isLoading } = useHealthHabits(today)
   const { data: history } = useHealthHistory()
   const updateHabit = useUpdateHabit()
 
   const handleToggle = async () => {
-    const { data: { user } } = await import('../../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
     if (!user) return
 
     const current = habits || { user_id: user.id, data: today }
@@ -30,19 +31,23 @@ export function WheyPage() {
   // Generate calendar days (last 14 days)
   const calendarDays = Array.from({ length: 14 }).map((_, i) => {
     const d = subDays(new Date(), 13 - i)
-    const dateStr = d.toISOString().split('T')[0]
+    const year = d.getFullYear()
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    const dateStr = `${year}-${month}-${day}`
     const dayRecord = history?.find(h => h.data === dateStr)
     return {
       date: d,
-      isCompleted: dayRecord?.whey,
+      dateStr,
+      isCompleted: !!dayRecord?.whey,
       isToday: isSameDay(d, new Date())
     }
   })
 
-  if (isLoading) return <div className="p-4 text-xs text-gray-500">Carregando...</div>
+  if (isLoading) return <div className="p-4 text-white text-xs">Carregando...</div>
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-24 text-white">
       <header className="flex items-center gap-4">
         <button 
           onClick={() => navigate(-1)}
@@ -52,7 +57,7 @@ export function WheyPage() {
         </button>
         <div>
           <h1 className="text-xl font-bold">Whey Protein</h1>
-          <p className="text-sm text-gray-400">Meta proteica diária</p>
+          <p className="text-sm text-gray-400">Meta diária de ingestão de proteínas</p>
         </div>
       </header>
 
@@ -68,20 +73,18 @@ export function WheyPage() {
           )}
         >
           <Milk size={48} className={clsx("mb-2 transition-transform", habits?.whey && "scale-110")} />
-          <span className="font-bold text-lg">{habits?.whey ? 'TOMADO' : 'TOMAR'}</span>
+          <span className="font-bold text-lg">{habits?.whey ? 'BATIDO' : 'TOMAR'}</span>
         </button>
       </div>
 
       {/* Calendar Grid */}
-      <section className="glass-card p-6 rounded-2xl">
-        <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-6 text-center">
-          Ofensiva de Proteína (Últimas 2 semanas)
-        </h2>
+      <section className="glass-card p-6">
+        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6 text-center">Ofensiva de Proteína (Últimas 2 semanas)</h2>
         <div className="grid grid-cols-7 gap-y-6 gap-x-2">
           {calendarDays.map((day, i) => (
             <div key={i} className="flex flex-col items-center gap-2">
                <span className="text-[10px] text-gray-500 uppercase font-medium">
-                  {format(day.date, 'EEE', { locale: ptBR }).slice(0, 3)}
+                  {formatDateSafe(day.dateStr, 'EEE').slice(0, 3)}
                </span>
                <div className={clsx(
                  "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all relative",
@@ -95,11 +98,12 @@ export function WheyPage() {
                  {!day.isCompleted && !day.isToday && <div className="w-1.5 h-1.5 rounded-full bg-gray-700" />}
                  {day.isToday && !day.isCompleted && <div className="w-2 h-2 rounded-full bg-amber-500" />}
                  
+                 {/* Date Number below */}
                  <span className={clsx(
                    "absolute -bottom-5 text-[10px]",
                    day.isToday ? "text-amber-500 font-bold" : "text-gray-600"
                  )}>
-                   {format(day.date, 'd')}
+                   {formatDateSafe(day.dateStr, 'd')}
                  </span>
                </div>
             </div>

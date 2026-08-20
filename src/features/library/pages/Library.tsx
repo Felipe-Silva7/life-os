@@ -1,27 +1,37 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, BookOpen, Clock, CheckCircle, Star, X, Trash2 } from 'lucide-react'
+import {
+  Plus,
+  BookOpen,
+  CheckCircle,
+  Clock,
+  Star,
+  X,
+  Trash2
+} from 'lucide-react'
 import { clsx } from 'clsx'
 import { useBooks, useAddBook } from '../hooks/useLibrary'
+import { useAuth } from '../../../context/AuthContext'
 import { BookCard } from '../components/BookCard'
 import { ReadingGoalCard } from '../components/ReadingGoalCard'
 import { ImageUpload } from '../../../components/ImageUpload'
+import { getTodayDateString } from '../../../utils/dateUtils'
 import type { BookStatus } from '../../../services/libraryService'
 
 export function Library() {
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<BookStatus>('lendo')
+  const [isAdding, setIsAdding] = useState(false)
   const { data: books, isLoading } = useBooks(activeTab)
   const addBook = useAddBook()
-  
-  const [isAdding, setIsAdding] = useState(false)
-  
-  // Form State
+
+  // Form states
   const [titulo, setTitulo] = useState('')
   const [autor, setAutor] = useState('')
-  const [status, setStatus] = useState<BookStatus>('lendo')
-  const [formato, setFormato] = useState<'fisico' | 'kindle' | 'audiobook' | 'pdf'>('fisico')
   const [totalPages, setTotalPages] = useState('')
   const [currentPage, setCurrentPage] = useState('')
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0])
+  const [status, setStatus] = useState<BookStatus>('lendo')
+  const [formato, setFormato] = useState<'fisico' | 'kindle' | 'audiobook' | 'pdf'>('fisico')
+  const [startDate, setStartDate] = useState(getTodayDateString())
   const [endDate, setEndDate] = useState('')
   const [categories, setCategories] = useState<string[]>([])
   const [newCategory, setNewCategory] = useState('')
@@ -47,7 +57,6 @@ export function Library() {
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault()
-    const { data: { user } } = await import('../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
     if (!user) return
 
     const totalPagesNum = totalPages ? Number(totalPages) : null
@@ -83,7 +92,7 @@ export function Library() {
   }
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-24 text-white">
       <header className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Reading OS</h1>

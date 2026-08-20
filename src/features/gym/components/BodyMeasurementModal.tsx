@@ -3,6 +3,7 @@ import { X, Plus, Scale } from 'lucide-react'
 import type { BodyMeasurementInsert } from '../../../services/gymService'
 import { useAddBodyMeasurement } from '../hooks/useGym'
 import { useAuth } from '../../../context/AuthContext'
+import { getTodayDateString } from '../../../utils/dateUtils'
 
 interface BodyMeasurementModalProps {
   onClose: () => void
@@ -12,7 +13,7 @@ export function BodyMeasurementModal({ onClose }: BodyMeasurementModalProps) {
   const { user } = useAuth()
   const addMeasurement = useAddBodyMeasurement()
 
-  const [data, setData] = useState(new Date().toISOString().split('T')[0])
+  const [data, setData] = useState(getTodayDateString())
   const [peso, setPeso] = useState('')
   const [gorduraPercentual, setGorduraPercentual] = useState('')
   const [bracoDireito, setBracoDireito] = useState('')

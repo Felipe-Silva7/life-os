@@ -4,6 +4,7 @@ import type { Book, ReadingSessionInsert } from '../../../services/libraryServic
 import { useAuth } from '../../../context/AuthContext'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { libraryService } from '../../../services/libraryService'
+import { getTodayDateString } from '../../../utils/dateUtils'
 
 interface ReadingSessionModalProps {
   book: Book
@@ -14,7 +15,7 @@ export function ReadingSessionModal({ book, onClose }: ReadingSessionModalProps)
   const { user } = useAuth()
   const queryClient = useQueryClient()
 
-  const [data, setData] = useState(new Date().toISOString().split('T')[0])
+  const [data, setData] = useState(getTodayDateString())
   const [paginaFinal, setPaginaFinal] = useState(String((book.current_page || 0) + 15))
   const [duracaoMinutos, setDuracaoMinutos] = useState('20')
   const [notas, setNotas] = useState('')

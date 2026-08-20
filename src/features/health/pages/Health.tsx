@@ -14,10 +14,11 @@ import {
 } from 'lucide-react'
 import { useHealthHabits, useHealthHistory } from '../hooks/useHealth'
 import { calculateStreak } from '../utils/streakUtils'
+import { getTodayDateString } from '../../../utils/dateUtils'
 import { clsx } from 'clsx'
 
 export function Health() {
-  const today = new Date().toISOString().split('T')[0]
+  const today = getTodayDateString()
   const { data: habits, isLoading } = useHealthHabits(today)
   const { data: history } = useHealthHistory()
   const navigate = useNavigate()

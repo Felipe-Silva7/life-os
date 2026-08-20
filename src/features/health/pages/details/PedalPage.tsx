@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, Bike, Timer, Plus } from 'lucide-react'
-import { format, parseISO } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
 import { useHealthHabits, useUpdateHabit, useHealthActivities, useAddActivity } from '../../hooks/useHealth'
+import { useAuth } from '../../../../context/AuthContext'
+import { getTodayDateString, formatDateSafe } from '../../../../utils/dateUtils'
 
 export function PedalPage() {
   const navigate = useNavigate()
-  const today = new Date().toISOString().split('T')[0]
+  const { user } = useAuth()
+  const today = getTodayDateString()
   
   const { data: habits } = useHealthHabits(today)
   const { data: activities, isLoading } = useHealthActivities()
@@ -20,7 +21,6 @@ export function PedalPage() {
 
   const handleAddActivity = async (e: FormEvent) => {
     e.preventDefault()
-    const { data: { user } } = await import('../../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
     if (!user) return
 
     addActivity.mutate({
@@ -38,7 +38,7 @@ export function PedalPage() {
         // Auto-complete habit if not done
         if (!habits?.pedal) {
           updateHabit.mutate({
-            ...(habits || { user_id: user.id, data: today, creatina: false, treino: false, pedal: false }),
+            ...(habits || { user_id: user.id, data: today }),
             user_id: user.id,
             data: today,
             pedal: true
@@ -48,10 +48,10 @@ export function PedalPage() {
     })
   }
 
-  if (isLoading) return <div className="p-4">Carregando...</div>
+  if (isLoading) return <div className="p-4 text-white text-xs">Carregando...</div>
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-24 text-white">
       <header className="flex items-center gap-4">
         <button 
           onClick={() => navigate(-1)}
@@ -65,7 +65,7 @@ export function PedalPage() {
         </div>
       </header>
 
-      {/* Stats Summary (Mock) */}
+      {/* Stats Summary */}
       <div className="grid grid-cols-2 gap-4">
         <div className="glass-card p-4">
           <p className="text-xs text-gray-400 uppercase">Total Km</p>
@@ -75,7 +75,7 @@ export function PedalPage() {
         </div>
         <div className="glass-card p-4">
           <p className="text-xs text-gray-400 uppercase">Atividades</p>
-          <p className="text-2xl font-bold text-white">{activities?.length}</p>
+          <p className="text-2xl font-bold text-white">{activities?.length || 0}</p>
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export function PedalPage() {
       {!isAdding && (
         <button 
           onClick={() => setIsAdding(true)}
-          className="w-full py-4 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-xl flex items-center justify-center gap-2 hover:bg-blue-500/20 transition-colors"
+          className="w-full py-4 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-xl flex items-center justify-center gap-2 hover:bg-blue-500/20 transition-colors font-bold text-sm"
         >
           <Plus size={20} />
           Registrar Novo Pedal
@@ -120,14 +120,14 @@ export function PedalPage() {
               <button 
                 type="button"
                 onClick={() => setIsAdding(false)}
-                className="flex-1 py-2 text-gray-400 hover:text-white transition-colors"
+                className="flex-1 py-2 text-gray-400 hover:text-white transition-colors text-xs font-semibold"
               >
                 Cancelar
               </button>
               <button 
                 type="submit"
                 disabled={!km || !tempo}
-                className="flex-1 py-2 bg-blue-500 rounded-xl text-white font-medium disabled:opacity-50 hover:bg-blue-600 transition-colors"
+                className="flex-1 py-2 bg-blue-500 rounded-xl text-white font-bold text-xs disabled:opacity-50 hover:bg-blue-600 transition-colors shadow-md shadow-blue-500/20"
               >
                 Salvar
               </button>
@@ -146,8 +146,8 @@ export function PedalPage() {
                  <Bike size={16} />
                </div>
                <div>
-                 <p className="text-sm font-medium capitalize">
-                    {format(parseISO(activity.data), "EEE, d MMM", { locale: ptBR })}
+                 <p className="text-sm font-medium capitalize text-white">
+                    {formatDateSafe(activity.data, "EEE, d MMM")}
                  </p>
                  <p className="text-xs text-gray-400">Pedal</p>
                </div>

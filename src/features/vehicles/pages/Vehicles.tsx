@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useVehicles, useCreateVehicle } from '../hooks/useVehicles'
+import { useAuth } from '../../../context/AuthContext'
 import { VehicleCard } from '../components/VehicleCard'
+import type { VehicleType } from '../../../services/vehicleService'
 
 export function Vehicles() {
-  type VehicleType = 'carro' | 'moto' | 'outro'
+  const { user } = useAuth()
   const { data: vehicles, isLoading } = useVehicles()
   const createVehicle = useCreateVehicle()
   const [isCreating, setIsCreating] = useState(false)
-  
-  // Form state
+
+  // Form states
   const [nome, setNome] = useState('')
   const [marca, setMarca] = useState('')
   const [placa, setPlaca] = useState('')
@@ -21,15 +23,6 @@ export function Vehicles() {
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault()
-    // Precisamos do user_id. No RLS o Supabase injeta, mas no insert precisamos passar?
-    // A trigger ou default value pode cuidar, mas a tabela pede user_id not null.
-    // Vamos pegar do AuthContext ou deixar o supabase client cuidar se configurado (mas geralmente precisa passar explícito).
-    // Vou pegar o user atual.
-    
-    // Simplificação: Assumindo que o service trata ou o user está logado. 
-    // Vou importar useAuth aqui para pegar o ID.
-    const { data: { user } } = await import('../../../lib/supabaseClient').then(m => m.supabase.auth.getUser())
-    
     if (!user) return
 
     createVehicle.mutate({
@@ -38,10 +31,10 @@ export function Vehicles() {
       marca,
       placa,
       tipo,
-      odometro: Number(odometro),
-      image_url: imageUrl,
-      ano: Number(ano),
-      cor
+      odometro: Number(odometro) || 0,
+      image_url: imageUrl || null,
+      ano: ano ? Number(ano) : null,
+      cor: cor || null
     }, {
       onSuccess: () => {
         setIsCreating(false)
@@ -56,87 +49,87 @@ export function Vehicles() {
     })
   }
 
-  if (isLoading) return <div className="p-4">Carregando...</div>
+  if (isLoading) return <div className="p-4 text-white text-xs">Carregando veículos...</div>
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-24 text-white">
       <header className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Meus Veículos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Meus Veículos</h1>
         <button 
           onClick={() => setIsCreating(!isCreating)}
-          className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primaryHover transition-colors"
+          className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primaryHover transition-colors shadow-lg shadow-primary/25"
         >
           <Plus size={24} />
         </button>
       </header>
 
       {isCreating && (
-        <div className="glass-card p-4 animate-in fade-in slide-in-from-top-4">
-          <h2 className="text-lg font-semibold mb-4">Novo Veículo</h2>
+        <div className="glass-card p-5 rounded-2xl animate-in fade-in slide-in-from-top-4 space-y-4">
+          <h2 className="text-base font-bold text-white">Novo Veículo</h2>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Nome</label>
+              <label className="block text-xs text-gray-400 mb-1">Nome do Veículo *</label>
               <input 
                 value={nome} onChange={e => setNome(e.target.value)}
-                className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-sm focus:border-primary outline-none"
                 placeholder="Ex: Meu Carro" required
               />
             </div>
             
             <div>
-              <label className="block text-sm text-gray-400 mb-1">URL da Imagem</label>
+              <label className="block text-xs text-gray-400 mb-1">URL da Imagem (Opcional)</label>
               <input 
                 value={imageUrl} onChange={e => setImageUrl(e.target.value)}
-                className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-sm focus:border-primary outline-none"
                 placeholder="https://..."
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Marca</label>
+                <label className="block text-xs text-gray-400 mb-1">Marca</label>
                 <input 
                   value={marca} onChange={e => setMarca(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                  className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-xs focus:border-primary outline-none"
                   placeholder="Ex: Toyota"
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Modelo/Ano</label>
+                <label className="block text-xs text-gray-400 mb-1">Modelo/Ano</label>
                 <input 
                   type="number"
                   value={ano} onChange={e => setAno(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                  className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-xs focus:border-primary outline-none"
                   placeholder="2024"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-               <div>
-                <label className="block text-sm text-gray-400 mb-1">Placa</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Placa</label>
                 <input 
                   value={placa} onChange={e => setPlaca(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                  className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-xs focus:border-primary outline-none"
                   placeholder="ABC-1234"
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Cor</label>
+                <label className="block text-xs text-gray-400 mb-1">Cor</label>
                 <input 
                   value={cor} onChange={e => setCor(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                  className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-xs focus:border-primary outline-none"
                   placeholder="Ex: Preto"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Tipo</label>
+                <label className="block text-xs text-gray-400 mb-1">Tipo</label>
                 <select 
                   value={tipo} onChange={e => setTipo(e.target.value as VehicleType)}
-                  className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                  className="w-full bg-background border border-border rounded-xl p-2.5 text-xs text-white focus:border-primary outline-none"
                 >
                   <option value="carro">Carro</option>
                   <option value="moto">Moto</option>
@@ -144,28 +137,29 @@ export function Vehicles() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Odômetro (km)</label>
+                <label className="block text-xs text-gray-400 mb-1">Odômetro Atual (km)</label>
                 <input 
                   type="number"
                   value={odometro} onChange={e => setOdometro(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl p-3 text-white focus:border-primary outline-none"
+                  className="w-full bg-background border border-border rounded-xl p-2.5 text-white text-xs focus:border-primary outline-none"
                   placeholder="0"
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-3 pt-2">
               <button 
                 type="button" 
                 onClick={() => setIsCreating(false)}
-                className="px-4 py-2 text-sm text-gray-400 hover:text-white"
+                className="flex-1 py-2.5 text-xs text-gray-400 hover:bg-white/5 rounded-xl transition-colors font-medium"
               >
                 Cancelar
               </button>
               <button 
                 type="submit"
-                className="px-6 py-2 bg-primary rounded-xl text-white font-medium hover:bg-primaryHover"
+                disabled={createVehicle.isPending}
+                className="flex-1 py-2.5 bg-primary rounded-xl text-white font-bold text-xs hover:bg-primaryHover transition-colors shadow-lg shadow-primary/25 disabled:opacity-50"
               >
-                Salvar
+                Salvar Veículo
               </button>
             </div>
           </form>
@@ -177,7 +171,7 @@ export function Vehicles() {
           <VehicleCard key={vehicle.id} vehicle={vehicle} />
         ))}
         {vehicles?.length === 0 && !isCreating && (
-          <p className="text-center text-gray-500 py-8">Nenhum veículo cadastrado.</p>
+          <p className="text-center text-gray-500 py-12 text-xs">Nenhum veículo cadastrado.</p>
         )}
       </div>
     </div>

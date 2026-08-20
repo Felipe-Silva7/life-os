@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { formatDateSafe } from '../../../utils/dateUtils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { libraryService, type Book } from '../../../services/libraryService'
 import { ReadingSessionModal } from '../components/ReadingSessionModal'
@@ -209,7 +210,7 @@ export function BookDetails() {
                     +{s.paginas_lidas} páginas (até a pág. {s.pagina_final})
                   </span>
                   <p className="text-[11px] text-gray-400">
-                    {format(new Date(s.data), 'dd/MM/yyyy')} {s.duracao_minutos ? `• ${s.duracao_minutos} min` : ''}
+                    {formatDateSafe(s.data, 'dd/MM/yyyy')} {s.duracao_minutos ? `• ${s.duracao_minutos} min` : ''}
                   </p>
                   {s.notas && <p className="text-[11px] text-gray-300 italic mt-1">"{s.notas}"</p>}
                 </div>
