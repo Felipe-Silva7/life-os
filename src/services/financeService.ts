@@ -9,6 +9,15 @@ export type Transaction = Database['public']['Tables']['financial_transactions']
 export type TransactionInsert = Database['public']['Tables']['financial_transactions']['Insert']
 export type TransactionUpdate = Database['public']['Tables']['financial_transactions']['Update']
 
+export type FinancialGoal = Database['public']['Tables']['financial_goals']['Row'] & {
+  financial_goal_transactions?: FinancialGoalTransaction[]
+}
+export type FinancialGoalInsert = Database['public']['Tables']['financial_goals']['Insert']
+export type FinancialGoalUpdate = Database['public']['Tables']['financial_goals']['Update']
+
+export type FinancialGoalTransaction = Database['public']['Tables']['financial_goal_transactions']['Row']
+export type FinancialGoalTransactionInsert = Database['public']['Tables']['financial_goal_transactions']['Insert']
+
 export interface FinanceFilters {
   startDate?: string
   endDate?: string
@@ -82,28 +91,33 @@ export const financeService = {
     if (error) throw error
   },
 
-  // === TRANSAÇÕES ===
-  async getTransactions(filters?: FinanceFilters) {
-    let query = supabase.from('financial_transactions').select('*') as any
+  // === TRANSAÇÕES (ENTRADAS E SAÍDAS) ===
+  async getTransactions(filters: FinanceFilters = {}) {
+    let query = (supabase.from('financial_transactions') as any)
+      .select('*')
+      .order('data', { ascending: false })
+      .order('created_at', { ascending: false })
 
-    if (filters?.startDate) {
+    if (filters.startDate) {
       query = query.gte('data', filters.startDate)
     }
-    if (filters?.endDate) {
+    if (filters.endDate) {
       query = query.lte('data', filters.endDate)
     }
-    if (filters?.tipo && filters.tipo !== 'todos') {
+    if (filters.tipo && filters.tipo !== 'todos') {
       query = query.eq('tipo', filters.tipo)
     }
-    if (filters?.categoria && filters.categoria !== 'todas') {
+    if (filters.categoria) {
       query = query.eq('categoria', filters.categoria)
     }
-    if (filters?.status && filters.status !== 'todos') {
+    if (filters.status && filters.status !== 'todos') {
       query = query.eq('status', filters.status)
     }
+    if (filters.search) {
+      query = query.ilike('descricao', `%${filters.search}%`)
+    }
 
-    const { data, error } = await query.order('data', { ascending: false }).order('created_at', { ascending: false })
-    
+    const { data, error } = await query
     if (error) throw error
     return data as Transaction[]
   },
@@ -137,12 +151,151 @@ export const financeService = {
     if (error) throw error
   },
 
-  // === RESUMO & CÁLCULOS ===
-  async getMonthlyDashboard(yearMonth: string): Promise<MonthlyFinancialSummary> {
+  // === OBJETIVOS FINANCEIROS & COFRINHOS ===
+  async getGoals() {
+    const { data, error } = await (supabase.from('financial_goals') as any)
+      .select('*, financial_goal_transactions(*)')
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+    return data as FinancialGoal[]
+  },
+
+  async getGoalById(id: string) {
+    const { data, error } = await (supabase.from('financial_goals') as any)
+      .select('*, financial_goal_transactions(*)')
+      .eq('id', id)
+      .single()
+
+    if (error) throw error
+    if (data && data.financial_goal_transactions) {
+      data.financial_goal_transactions.sort((a: FinancialGoalTransaction, b: FinancialGoalTransaction) => 
+        new Date(b.data).getTime() - new Date(a.data).getTime()
+      )
+    }
+    return data as FinancialGoal
+  },
+
+  async createGoal(goal: FinancialGoalInsert) {
+    const { data, error } = await (supabase.from('financial_goals') as any)
+      .insert(goal)
+      .select()
+      .single()
+
+    if (error) throw error
+    return data as FinancialGoal
+  },
+
+  async updateGoal(id: string, updates: FinancialGoalUpdate) {
+    const { data, error } = await (supabase.from('financial_goals') as any)
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (error) throw error
+    return data as FinancialGoal
+  },
+
+  async deleteGoal(id: string) {
+    const { error } = await (supabase.from('financial_goals') as any)
+      .delete()
+      .eq('id', id)
+
+    if (error) throw error
+  },
+
+  async addGoalTransaction(transaction: FinancialGoalTransactionInsert) {
+    // 1. Inserir a transação do cofrinho
+    const { data: transData, error: transError } = await (supabase.from('financial_goal_transactions') as any)
+      .insert(transaction)
+      .select()
+      .single()
+
+    if (transError) throw transError
+
+    // 2. Buscar o objetivo atual
+    const { data: goalData, error: goalError } = await (supabase.from('financial_goals') as any)
+      .select('valor_atual, valor_alvo')
+      .eq('id', transaction.goal_id)
+      .single()
+
+    if (goalError) throw goalError
+
+    const valorNum = Number(transaction.valor) || 0
+    let novoValorAtual = Number(goalData.valor_atual) || 0
+
+    if (transaction.tipo === 'deposito') {
+      novoValorAtual += valorNum
+    } else {
+      novoValorAtual = Math.max(0, novoValorAtual - valorNum)
+    }
+
+    const valorAlvoNum = Number(goalData.valor_alvo) || 0
+    const novoStatus = novoValorAtual >= valorAlvoNum ? 'concluido' : 'em_progresso'
+
+    // 3. Atualizar o saldo do cofrinho
+    const { data: updatedGoal, error: updateError } = await (supabase.from('financial_goals') as any)
+      .update({
+        valor_atual: novoValorAtual,
+        status: novoStatus
+      })
+      .eq('id', transaction.goal_id)
+      .select()
+      .single()
+
+    if (updateError) throw updateError
+
+    return { transaction: transData as FinancialGoalTransaction, goal: updatedGoal as FinancialGoal }
+  },
+
+  async deleteGoalTransaction(transactionId: string, goalId: string) {
+    // 1. Buscar a transação antes de excluir para reverter o saldo
+    const { data: transData, error: findError } = await (supabase.from('financial_goal_transactions') as any)
+      .select('*')
+      .eq('id', transactionId)
+      .single()
+
+    if (findError) throw findError
+
+    // 2. Deletar a transação
+    const { error: deleteError } = await (supabase.from('financial_goal_transactions') as any)
+      .delete()
+      .eq('id', transactionId)
+
+    if (deleteError) throw deleteError
+
+    // 3. Reverter o valor no objetivo
+    const { data: goalData } = await (supabase.from('financial_goals') as any)
+      .select('valor_atual, valor_alvo')
+      .eq('id', goalId)
+      .single()
+
+    if (goalData) {
+      const val = Number(transData.valor) || 0
+      let revertedVal = Number(goalData.valor_atual) || 0
+      if (transData.tipo === 'deposito') {
+        revertedVal = Math.max(0, revertedVal - val)
+      } else {
+        revertedVal += val
+      }
+
+      const valorAlvo = Number(goalData.valor_alvo) || 0
+      await (supabase.from('financial_goals') as any)
+        .update({
+          valor_atual: revertedVal,
+          status: revertedVal >= valorAlvo ? 'concluido' : 'em_progresso'
+        })
+        .eq('id', goalId)
+    }
+  },
+
+  // === RESUMO & ANALYTICS MENSAL ===
+  async getMonthlySummary(yearMonth: string): Promise<MonthlyFinancialSummary> {
     const [year, month] = yearMonth.split('-')
-    const startOfMonth = `${year}-${month}-01`
+    const startOfMonth = `${yearMonth}-01`
     const lastDay = new Date(Number(year), Number(month), 0).getDate()
-    const endOfMonth = `${year}-${month}-${String(lastDay).padStart(2, '0')}`
+    const endOfMonth = `${yearMonth}-${String(lastDay).padStart(2, '0')}`
 
     const [transactionsRes, fixedExpensesRes] = await Promise.all([
       (supabase.from('financial_transactions') as any)

@@ -667,6 +667,79 @@ export interface Database {
           created_at?: string
         }
       }
+      financial_goals: {
+        Row: {
+          id: string
+          user_id: string
+          titulo: string
+          descricao: string | null
+          valor_alvo: number
+          valor_atual: number
+          data_alvo: string | null
+          cor: string | null
+          icone: string | null
+          status: 'em_progresso' | 'concluido' | 'pausado'
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          titulo: string
+          descricao?: string | null
+          valor_alvo: number
+          valor_atual?: number
+          data_alvo?: string | null
+          cor?: string | null
+          icone?: string | null
+          status?: 'em_progresso' | 'concluido' | 'pausado'
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          titulo?: string
+          descricao?: string | null
+          valor_alvo?: number
+          valor_atual?: number
+          data_alvo?: string | null
+          cor?: string | null
+          icone?: string | null
+          status?: 'em_progresso' | 'concluido' | 'pausado'
+          created_at?: string
+        }
+      }
+      financial_goal_transactions: {
+        Row: {
+          id: string
+          goal_id: string
+          user_id: string
+          tipo: 'deposito' | 'resgate'
+          valor: number
+          data: string
+          observacoes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          goal_id: string
+          user_id: string
+          tipo: 'deposito' | 'resgate'
+          valor: number
+          data?: string
+          observacoes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          goal_id?: string
+          user_id?: string
+          tipo?: 'deposito' | 'resgate'
+          valor?: number
+          data?: string
+          observacoes?: string | null
+          created_at?: string
+        }
+      }
     }
   }
 }

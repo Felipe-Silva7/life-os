@@ -217,3 +217,40 @@ alter table public.user_notifications_settings enable row level security;
 
 create policy "Users can crud own notification settings" on user_notifications_settings
   for all using (auth.uid() = user_id);
+
+-- 6. MÓDULO DE OBJETIVOS FINANCEIROS & COFRINHOS (PIGGY BANK)
+create table if not exists public.financial_goals (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users not null,
+  titulo text not null, -- Ex: "Comprar bicicleta nova"
+  descricao text,
+  valor_alvo numeric(10,2) not null check (valor_alvo > 0),
+  valor_atual numeric(10,2) default 0 not null check (valor_atual >= 0),
+  data_alvo date, -- Deadline / prazo desejado
+  cor text default '#6366f1',
+  icone text default 'Target',
+  status text not null default 'em_progresso' check (status in ('em_progresso', 'concluido', 'pausado')),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.financial_goals enable row level security;
+
+create policy "Users can crud own financial goals" on financial_goals
+  for all using (auth.uid() = user_id);
+
+-- Tabela de Histórico de Entradas e Saídas do Cofrinho (Aportes e Resgates)
+create table if not exists public.financial_goal_transactions (
+  id uuid default gen_random_uuid() primary key,
+  goal_id uuid references public.financial_goals on delete cascade not null,
+  user_id uuid references auth.users not null,
+  tipo text not null check (tipo in ('deposito', 'resgate')),
+  valor numeric(10,2) not null check (valor > 0),
+  data date not null default current_date,
+  observacoes text,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.financial_goal_transactions enable row level security;
+
+create policy "Users can crud own financial goal transactions" on financial_goal_transactions
+  for all using (auth.uid() = user_id);

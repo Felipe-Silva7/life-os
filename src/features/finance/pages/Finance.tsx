@@ -11,45 +11,62 @@ import {
   Layers,
   CalendarClock,
   PieChart,
+  Target,
   ArrowUpRight,
   ArrowDownLeft,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Sparkles,
+  PiggyBank
 } from 'lucide-react'
 import { format, subMonths, addMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
   FINANCE_CATEGORIES,
   type Transaction,
-  type FinanceFilters
+  type FinanceFilters,
+  type FinancialGoal
 } from '../../../services/financeService'
 import {
   useTransactions,
   useMonthlyDashboard,
-  useDeleteTransaction
+  useDeleteTransaction,
+  useGoals
 } from '../hooks/useFinance'
 import { FinancialSummaryCard } from '../components/FinancialSummaryCard'
 import { FinancialCharts } from '../components/FinancialCharts'
 import { TransactionModal } from '../components/TransactionModal'
 import { FixedExpensesManager } from '../components/FixedExpensesManager'
+import { GoalCard } from '../components/GoalCard'
+import { GoalModal } from '../components/GoalModal'
+import { GoalDepositModal } from '../components/GoalDepositModal'
+import { GoalDetailsModal } from '../components/GoalDetailsModal'
 
 export function Finance() {
   const [currentDate, setCurrentDate] = useState(new Date())
   const yearMonth = format(currentDate, 'yyyy-MM')
 
-  const [activeTab, setActiveTab] = useState<'visao_geral' | 'transacoes' | 'fixos'>('visao_geral')
+  const [activeTab, setActiveTab] = useState<'visao_geral' | 'transacoes' | 'fixos' | 'objetivos'>('visao_geral')
   const [searchQuery, setSearchQuery] = useState('')
   const [filterTipo, setFilterTipo] = useState<'todos' | 'receita' | 'despesa'>('todos')
   const [filterCategoria, setFilterCategoria] = useState<string>('todas')
   const [filterStatus, setFilterStatus] = useState<string>('todos')
 
-  // Modals
+  // Modals de Transações
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false)
   const [transactionModalType, setTransactionModalType] = useState<'receita' | 'despesa'>('despesa')
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
 
+  // Modals de Objetivos & Cofrinhos
+  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false)
+  const [editingGoal, setEditingGoal] = useState<FinancialGoal | null>(null)
+  const [depositGoal, setDepositGoal] = useState<FinancialGoal | null>(null)
+  const [depositType, setDepositType] = useState<'deposito' | 'resgate'>('deposito')
+  const [selectedGoalDetailsId, setSelectedGoalDetailsId] = useState<string | null>(null)
+
   // Queries
   const { data: summary, isLoading: isLoadingSummary } = useMonthlyDashboard(yearMonth)
+  const { data: goals, isLoading: isLoadingGoals } = useGoals()
   
   const filters: FinanceFilters = {
     startDate: `${yearMonth}-01`,
@@ -91,6 +108,17 @@ export function Finance() {
     setIsTransactionModalOpen(true)
   }
 
+  // Ações de Objetivos
+  const handleOpenDeposit = (goal: FinancialGoal, type: 'deposito' | 'resgate') => {
+    setDepositGoal(goal)
+    setDepositType(type)
+  }
+
+  // Cálculos de Objetivos
+  const totalGuardadoCofrinhos = goals?.reduce((acc, g) => acc + (Number(g.valor_atual) || 0), 0) || 0
+  const totalMetasCofrinhos = goals?.reduce((acc, g) => acc + (Number(g.valor_alvo) || 0), 0) || 0
+  const totalConcluidos = goals?.filter(g => g.status === 'concluido' || (Number(g.valor_atual) >= Number(g.valor_alvo))).length || 0
+
   return (
     <div className="space-y-6 pb-24">
       {/* Header */}
@@ -99,7 +127,7 @@ export function Finance() {
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
             Finance OS
           </h1>
-          <p className="text-sm text-gray-400">Controle financeiro pessoal e projeções</p>
+          <p className="text-sm text-gray-400">Controle financeiro pessoal, cofrinhos e projeções</p>
         </div>
 
         {/* Date Selector and Action Buttons */}
@@ -126,6 +154,16 @@ export function Finance() {
           </div>
 
           <button
+            onClick={() => {
+              setEditingGoal(null)
+              setIsGoalModalOpen(true)
+            }}
+            className="px-3 py-2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-xl text-xs font-semibold hover:bg-indigo-500/20 transition-colors flex items-center gap-1.5"
+          >
+            <Target size={14} /> + Objetivo
+          </button>
+
+          <button
             onClick={() => openNewTransaction('receita')}
             className="px-3 py-2 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl text-xs font-semibold hover:bg-emerald-500/20 transition-colors flex items-center gap-1.5"
           >
@@ -145,20 +183,20 @@ export function Finance() {
       <FinancialSummaryCard summary={summary} isLoading={isLoadingSummary} />
 
       {/* Navigation Tabs */}
-      <div className="flex p-1 bg-surface rounded-xl border border-border">
+      <div className="flex p-1 bg-surface rounded-xl border border-border overflow-x-auto">
         <button
           onClick={() => setActiveTab('visao_geral')}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all shrink-0 ${
             activeTab === 'visao_geral'
               ? 'bg-primary text-white shadow-md'
               : 'text-gray-400 hover:text-white'
           }`}
         >
-          <PieChart size={14} /> Visão Geral & Gráficos
+          <PieChart size={14} /> Visão Geral
         </button>
         <button
           onClick={() => setActiveTab('transacoes')}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all shrink-0 ${
             activeTab === 'transacoes'
               ? 'bg-primary text-white shadow-md'
               : 'text-gray-400 hover:text-white'
@@ -167,8 +205,18 @@ export function Finance() {
           <Layers size={14} /> Transações ({filteredTransactions.length})
         </button>
         <button
+          onClick={() => setActiveTab('objetivos')}
+          className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all shrink-0 ${
+            activeTab === 'objetivos'
+              ? 'bg-primary text-white shadow-md'
+              : 'text-gray-400 hover:text-white'
+          }`}
+        >
+          <PiggyBank size={14} /> Objetivos & Cofrinhos ({goals?.length || 0})
+        </button>
+        <button
           onClick={() => setActiveTab('fixos')}
-          className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all shrink-0 ${
             activeTab === 'fixos'
               ? 'bg-primary text-white shadow-md'
               : 'text-gray-400 hover:text-white'
@@ -183,7 +231,36 @@ export function Finance() {
         <div className="space-y-6">
           <FinancialCharts summary={summary} isLoading={isLoadingSummary} />
           
-          {/* Gastos Recentes & Previsão */}
+          {/* Mini Seção de Objetivos no Overview */}
+          {goals && goals.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <PiggyBank size={16} className="text-indigo-400" /> Cofrinhos em Andamento
+                </h3>
+                <button
+                  onClick={() => setActiveTab('objetivos')}
+                  className="text-xs text-primary hover:underline"
+                >
+                  Ver todos ({goals.length})
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {goals.slice(0, 2).map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onDeposit={(g) => handleOpenDeposit(g, 'deposito')}
+                    onWithdraw={(g) => handleOpenDeposit(g, 'resgate')}
+                    onOpenDetails={(g) => setSelectedGoalDetailsId(g.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Transações Recentes */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <h3 className="text-sm font-semibold text-white">Transações Recentes</h3>
@@ -232,6 +309,85 @@ export function Finance() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB CONTENT: Objetivos & Cofrinhos */}
+      {activeTab === 'objetivos' && (
+        <div className="space-y-6">
+          {/* Métricas de Cofrinho */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="glass-card p-4 rounded-2xl">
+              <span className="text-xs text-gray-400 block">Total Guardado em Cofrinhos</span>
+              <span className="text-xl font-bold text-emerald-400">
+                R$ {totalGuardadoCofrinhos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </span>
+            </div>
+            <div className="glass-card p-4 rounded-2xl">
+              <span className="text-xs text-gray-400 block">Meta Total Acumulada</span>
+              <span className="text-xl font-bold text-white">
+                R$ {totalMetasCofrinhos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </span>
+            </div>
+            <div className="glass-card p-4 rounded-2xl">
+              <span className="text-xs text-gray-400 block">Objetivos Concluídos</span>
+              <span className="text-xl font-bold text-indigo-400">
+                {totalConcluidos} de {goals?.length || 0} metas
+              </span>
+            </div>
+          </div>
+
+          {/* Botão Novo Objetivo */}
+          <div className="flex justify-between items-center">
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <Target size={16} className="text-primary" /> Meus Cofrinhos & Metas
+            </h3>
+            <button
+              onClick={() => {
+                setEditingGoal(null)
+                setIsGoalModalOpen(true)
+              }}
+              className="px-3.5 py-2 bg-primary hover:bg-primaryHover text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-primary/20 transition-all"
+            >
+              <Plus size={14} /> Novo Objetivo
+            </button>
+          </div>
+
+          {/* Grid de Cards de Objetivos */}
+          {isLoadingGoals ? (
+            <div className="p-8 text-center text-xs text-gray-500">Carregando objetivos...</div>
+          ) : !goals || goals.length === 0 ? (
+            <div className="text-center py-12 glass-card rounded-3xl space-y-3 p-8 border border-dashed border-border">
+              <div className="w-14 h-14 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                <PiggyBank size={28} />
+              </div>
+              <h4 className="text-base font-bold text-white">Nenhum objetivo cadastrado</h4>
+              <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                Crie cofrinhos para juntar dinheiro para sua bicicleta nova, reserva de emergência, viagens ou qualquer sonho!
+              </p>
+              <button
+                onClick={() => {
+                  setEditingGoal(null)
+                  setIsGoalModalOpen(true)
+                }}
+                className="px-4 py-2.5 bg-primary hover:bg-primaryHover text-white rounded-2xl text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-lg shadow-primary/25"
+              >
+                <Plus size={14} /> Criar Primeiro Objetivo
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {goals.map((goal) => (
+                <GoalCard
+                  key={goal.id}
+                  goal={goal}
+                  onDeposit={(g) => handleOpenDeposit(g, 'deposito')}
+                  onWithdraw={(g) => handleOpenDeposit(g, 'resgate')}
+                  onOpenDetails={(g) => setSelectedGoalDetailsId(g.id)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -362,7 +518,7 @@ export function Finance() {
       {/* TAB CONTENT: Gastos Fixos */}
       {activeTab === 'fixos' && <FixedExpensesManager />}
 
-      {/* Transaction Modal */}
+      {/* Modais de Transações */}
       {isTransactionModalOpen && (
         <TransactionModal
           transaction={editingTransaction}
@@ -371,6 +527,32 @@ export function Finance() {
             setIsTransactionModalOpen(false)
             setEditingTransaction(null)
           }}
+        />
+      )}
+
+      {/* Modais de Objetivos & Cofrinhos */}
+      {isGoalModalOpen && (
+        <GoalModal
+          goal={editingGoal}
+          onClose={() => {
+            setIsGoalModalOpen(false)
+            setEditingGoal(null)
+          }}
+        />
+      )}
+
+      {depositGoal && (
+        <GoalDepositModal
+          goal={depositGoal}
+          defaultType={depositType}
+          onClose={() => setDepositGoal(null)}
+        />
+      )}
+
+      {selectedGoalDetailsId && (
+        <GoalDetailsModal
+          goalId={selectedGoalDetailsId}
+          onClose={() => setSelectedGoalDetailsId(null)}
         />
       )}
     </div>
