@@ -82,18 +82,22 @@ export function TransactionModal({ transaction, onClose, defaultType = 'despesa'
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md bg-surface border border-border rounded-2xl overflow-hidden shadow-2xl">
-        <div className="flex justify-between items-center p-4 border-b border-border bg-background/50">
-          <h2 className="text-lg font-bold text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
+      <div className="w-full max-w-md bg-surface border border-border rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]">
+        <div className="flex justify-between items-center p-4 border-b border-border bg-background/50 shrink-0">
+          <h2 className="text-base sm:text-lg font-bold text-white">
             {transaction ? 'Editar Transação' : 'Nova Transação'}
           </h2>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-            <X size={18} className="text-gray-400" />
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+          >
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 max-h-[85vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Tipo Toggle */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-background rounded-xl border border-border">
             <button

@@ -20,7 +20,7 @@
 body {
   margin: 0;
   display: flex;
-  place-items: flex-start; /* Mudado de center para flex-start para mobile app */
+  place-items: flex-start;
   min-width: 320px;
   min-height: 100vh;
   background-color: #09090b;
@@ -44,4 +44,42 @@ body {
   backdrop-filter: blur(8px);
   border: 1px solid #27272a;
   border-radius: 12px;
+}
+
+.print-only {
+  display: none !important;
+}
+
+/* @media print para relatórios A4 em PDF e papel */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  nav,
+  header button,
+  .no-print,
+  button,
+  .bottom-nav {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .glass-card,
+  .glass {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+  }
+
+  * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { X, ArrowDownRight, ArrowUpRight, DollarSign, Plus, Minus } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useAddGoalTransaction } from '../hooks/useFinance'
+import { getTodayDateString } from '../../../utils/dateUtils'
 import type { FinancialGoal } from '../../../services/financeService'
 
 interface GoalDepositModalProps {
@@ -18,7 +19,7 @@ export function GoalDepositModal({ goal, defaultType = 'deposito', onClose }: Go
 
   const [tipo, setTipo] = useState<'deposito' | 'resgate'>(defaultType)
   const [valor, setValor] = useState('')
-  const [data, setData] = useState(new Date().toISOString().split('T')[0])
+  const [data, setData] = useState(getTodayDateString())
   const [observacoes, setObservacoes] = useState('')
   const [error, setError] = useState('')
 
@@ -62,9 +63,9 @@ export function GoalDepositModal({ goal, defaultType = 'deposito', onClose }: Go
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
-      <div className="glass-card w-full max-w-md p-6 rounded-3xl space-y-5 border border-border shadow-2xl">
-        <div className="flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
+      <div className="glass-card w-full max-w-md p-5 sm:p-6 rounded-3xl space-y-4 border border-border shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <div className="flex items-center justify-between sticky top-0 bg-surface/90 backdrop-blur-md pb-2 z-10">
           <div className="flex items-center gap-2.5">
             <div className={`p-2.5 rounded-2xl ${
               tipo === 'deposito' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'

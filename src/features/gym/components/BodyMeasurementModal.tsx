@@ -52,18 +52,24 @@ export function BodyMeasurementModal({ onClose }: BodyMeasurementModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md bg-surface border border-border rounded-2xl overflow-hidden shadow-2xl">
-        <div className="flex justify-between items-center p-4 border-b border-border bg-background/50">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
+      <div className="w-full max-w-lg bg-surface border border-border rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]">
+        {/* Header Fixo */}
+        <div className="flex justify-between items-center p-4 border-b border-border bg-background/50 shrink-0">
+          <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
             <Scale size={18} className="text-primary" /> Registrar Medidas & Peso
           </h2>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-            <X size={18} className="text-gray-400" />
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+          >
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 max-h-[85vh] overflow-y-auto">
+        {/* Formulário com Scroll Interno Seguro */}
+        <form onSubmit={handleSubmit} id="measurement-form" className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Data e Peso */}
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -77,7 +83,7 @@ export function BodyMeasurementModal({ onClose }: BodyMeasurementModalProps) {
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Peso Corporal (kg)</label>
+              <label className="block text-xs text-gray-400 mb-1">Peso Corporal (kg) *</label>
               <input
                 type="number"
                 step="0.1"
@@ -104,7 +110,7 @@ export function BodyMeasurementModal({ onClose }: BodyMeasurementModalProps) {
           </div>
 
           {/* Medidas de Membros */}
-          <div className="pt-2">
+          <div className="pt-1">
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">
               Circunferências (cm)
             </span>
@@ -188,24 +194,26 @@ export function BodyMeasurementModal({ onClose }: BodyMeasurementModalProps) {
               placeholder="Sensação de volume, retenção, cutting/bulking..."
             />
           </div>
-
-          <div className="pt-2 flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-3 text-gray-400 hover:bg-white/5 rounded-xl text-sm font-medium transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={addMeasurement.isPending}
-              className="flex-1 py-3 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primaryHover transition-colors flex items-center justify-center gap-2 shadow-lg shadow-primary/25"
-            >
-              <Plus size={16} /> Salvar Medidas
-            </button>
-          </div>
         </form>
+
+        {/* Rodapé Fixo com Botões (Nunca Corta no Mobile) */}
+        <div className="p-4 border-t border-border bg-background/50 shrink-0 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 py-3 text-gray-400 hover:bg-white/5 rounded-xl text-xs sm:text-sm font-medium transition-colors border border-border/50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="measurement-form"
+            disabled={addMeasurement.isPending || !peso}
+            className="flex-1 py-3 bg-primary text-white rounded-xl text-xs sm:text-sm font-bold hover:bg-primaryHover transition-colors flex items-center justify-center gap-1.5 shadow-lg shadow-primary/25 disabled:opacity-50"
+          >
+            <Plus size={16} /> Salvar Medidas
+          </button>
+        </div>
       </div>
     </div>
   )

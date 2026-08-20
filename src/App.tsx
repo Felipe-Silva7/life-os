@@ -10,6 +10,7 @@ import { Finance } from './features/finance/pages/Finance'
 import { Gym } from './features/gym/pages/Gym'
 import { WorkoutRoutineDetails } from './features/gym/pages/WorkoutRoutineDetails'
 import { BodyEvolution } from './features/gym/pages/BodyEvolution'
+import { ExerciseCatalog } from './features/gym/pages/ExerciseCatalog'
 import { Health } from './features/health/pages/Health'
 import { CreatinaPage } from './features/health/pages/details/CreatinaPage'
 import { WheyPage } from './features/health/pages/details/WheyPage'
@@ -46,6 +47,7 @@ function App() {
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/finance" element={<Finance />} />
                 <Route path="/gym" element={<Gym />} />
+                <Route path="/gym/exercises" element={<ExerciseCatalog />} />
                 <Route path="/gym/routine/:id" element={<WorkoutRoutineDetails />} />
                 <Route path="/gym/evolution" element={<BodyEvolution />} />
                 <Route path="/health" element={<Health />} />

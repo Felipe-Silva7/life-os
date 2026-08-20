@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Milk, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, Milk, CheckCircle2, X } from 'lucide-react'
 import { subDays, isSameDay } from 'date-fns'
 import { useHealthHabits, useUpdateHabit, useHealthHistory } from '../../hooks/useHealth'
 import { useAuth } from '../../../../context/AuthContext'
@@ -36,11 +36,16 @@ export function WheyPage() {
     const day = String(d.getDate()).padStart(2, '0')
     const dateStr = `${year}-${month}-${day}`
     const dayRecord = history?.find(h => h.data === dateStr)
+    const isCompleted = !!dayRecord?.whey
+    const isToday = isSameDay(d, new Date())
+    const isMissed = dateStr < today && !isCompleted
+
     return {
       date: d,
       dateStr,
-      isCompleted: !!dayRecord?.whey,
-      isToday: isSameDay(d, new Date())
+      isCompleted,
+      isToday,
+      isMissed
     }
   })
 
@@ -79,8 +84,29 @@ export function WheyPage() {
 
       {/* Calendar Grid */}
       <section className="glass-card p-6">
-        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6 text-center">Ofensiva de Proteína (Últimas 2 semanas)</h2>
-        <div className="grid grid-cols-7 gap-y-6 gap-x-2">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider text-center flex-1">
+            Ofensiva de Proteína (Últimas 2 semanas)
+          </h2>
+        </div>
+
+        {/* Legenda */}
+        <div className="flex items-center justify-center gap-4 text-[11px] text-gray-400 mb-6 pb-3 border-b border-border/50">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+            <span>Batido</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
+            <span>Não Tomado</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full border border-amber-500 border-dashed inline-block" />
+            <span>Hoje (Pendente)</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 gap-y-7 gap-x-2">
           {calendarDays.map((day, i) => (
             <div key={i} className="flex flex-col items-center gap-2">
                <span className="text-[10px] text-gray-500 uppercase font-medium">
@@ -90,18 +116,20 @@ export function WheyPage() {
                  "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all relative",
                  day.isCompleted 
                    ? "bg-amber-500 border-amber-500 text-white shadow-lg shadow-amber-500/30" 
-                   : day.isToday 
-                     ? "border-amber-500 text-amber-500 border-dashed animate-pulse"
-                     : "border-border text-gray-700 bg-surface/30"
+                   : day.isMissed
+                     ? "bg-rose-500/20 border-rose-500/60 text-rose-400 shadow-md shadow-rose-500/10"
+                     : day.isToday 
+                       ? "border-amber-500 text-amber-500 border-dashed animate-pulse bg-amber-500/10"
+                       : "border-border text-gray-700 bg-surface/30"
                )}>
                  {day.isCompleted && <CheckCircle2 size={20} />}
-                 {!day.isCompleted && !day.isToday && <div className="w-1.5 h-1.5 rounded-full bg-gray-700" />}
-                 {day.isToday && !day.isCompleted && <div className="w-2 h-2 rounded-full bg-amber-500" />}
+                 {day.isMissed && <X size={18} className="text-rose-400 stroke-[2.5]" />}
+                 {day.isToday && !day.isCompleted && <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />}
                  
                  {/* Date Number below */}
                  <span className={clsx(
-                   "absolute -bottom-5 text-[10px]",
-                   day.isToday ? "text-amber-500 font-bold" : "text-gray-600"
+                   "absolute -bottom-5 text-[10px] font-medium",
+                   day.isCompleted ? "text-amber-500" : day.isMissed ? "text-rose-400" : day.isToday ? "text-amber-500 font-bold" : "text-gray-600"
                  )}>
                    {formatDateSafe(day.dateStr, 'd')}
                  </span>

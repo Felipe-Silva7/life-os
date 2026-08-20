@@ -9,7 +9,8 @@ import {
   Scale,
   Play,
   TrendingUp,
-  CheckCircle2
+  CheckCircle2,
+  BookOpen
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -63,7 +64,13 @@ export function Gym() {
           <p className="text-sm text-gray-400">Rotinas de treino, execução ao vivo e evolução</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            to="/gym/exercises"
+            className="px-3 py-2 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <BookOpen size={15} /> Catálogo
+          </Link>
           <Link
             to="/gym/evolution"
             className="px-3 py-2 bg-surface hover:bg-surface/80 border border-border rounded-xl text-xs font-semibold text-gray-300 flex items-center gap-1.5 transition-colors"

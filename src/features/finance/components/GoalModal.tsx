@@ -84,9 +84,9 @@ export function GoalModal({ goal, onClose }: GoalModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
-      <div className="glass-card w-full max-w-lg p-6 rounded-3xl space-y-5 border border-border shadow-2xl">
-        <div className="flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
+      <div className="glass-card w-full max-w-lg p-5 sm:p-6 rounded-3xl space-y-4 border border-border shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <div className="flex items-center justify-between sticky top-0 bg-surface/90 backdrop-blur-md pb-2 z-10">
           <div className="flex items-center gap-2.5">
             <div className="p-2.5 rounded-2xl bg-primary/20 text-primary">
               <Target size={20} />
