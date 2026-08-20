@@ -12,16 +12,19 @@ import {
   Bar,
   Legend
 } from 'recharts'
-import { FINANCE_CATEGORIES, type MonthlyFinancialSummary } from '../../../services/financeService'
+import { useFinanceCategories } from '../hooks/useFinanceCategories'
+import type { MonthlyFinancialSummary } from '../../../services/financeService'
 
 interface FinancialChartsProps {
-  summary: MonthlyFinancialSummary | undefined
-  isLoading: boolean
+  summary?: MonthlyFinancialSummary
+  isLoading?: boolean
 }
 
 const COLORS = ['#6366f1', '#10b981', '#3b82f6', '#ec4899', '#f59e0b', '#8b5cf6', '#14b8a6', '#06b6d4', '#f43f5e', '#a1a1aa']
 
 export function FinancialCharts({ summary, isLoading }: FinancialChartsProps) {
+  const { getCategory } = useFinanceCategories()
+
   if (isLoading || !summary) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
@@ -34,9 +37,9 @@ export function FinancialCharts({ summary, isLoading }: FinancialChartsProps) {
   const { categoriasDespesa, fluxoMensal } = summary
 
   const pieData = categoriasDespesa.map(c => {
-    const categoryInfo = FINANCE_CATEGORIES.find(fc => fc.id === c.categoria)
+    const categoryInfo = getCategory(c.categoria)
     return {
-      name: categoryInfo?.label.split('(')[0].trim() || c.categoria,
+      name: categoryInfo.label.split('(')[0].trim(),
       value: c.total
     }
   })

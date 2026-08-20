@@ -8,6 +8,7 @@ import {
 import { useAddTransaction, useUpdateTransaction } from '../hooks/useFinance'
 import { useAuth } from '../../../context/AuthContext'
 import { getTodayDateString } from '../../../utils/dateUtils'
+import { CategorySelect } from './CategorySelect'
 
 interface TransactionModalProps {
   transaction?: Transaction | null
@@ -154,17 +155,10 @@ export function TransactionModal({ transaction, onClose, defaultType = 'despesa'
           {/* Categoria */}
           <div>
             <label className="block text-xs text-gray-400 mb-1">Categoria</label>
-            <select
+            <CategorySelect
               value={categoria}
-              onChange={e => setCategoria(e.target.value)}
-              className="w-full bg-background border border-border rounded-xl p-2.5 text-sm text-white focus:border-primary outline-none"
-            >
-              {FINANCE_CATEGORIES.map(cat => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
+              onChange={setCategoria}
+            />
           </div>
 
           {/* Data e Status */}

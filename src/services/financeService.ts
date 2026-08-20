@@ -38,18 +38,14 @@ export interface MonthlyFinancialSummary {
   fluxoMensal: { mes: string; receitas: number; despesas: number; saldo: number }[]
 }
 
-export const FINANCE_CATEGORIES = [
-  { id: 'moradia', label: 'Moradia (Aluguel, Luz, Água)', icon: 'Home', color: '#6366f1' },
-  { id: 'alimentacao', label: 'Alimentação & Mercado', icon: 'Utensils', color: '#10b981' },
-  { id: 'transporte', label: 'Transporte & Veículos', icon: 'Car', color: '#3b82f6' },
-  { id: 'saude', label: 'Saúde & Suplementação', icon: 'Activity', color: '#ec4899' },
-  { id: 'educacao', label: 'Educação & Livros', icon: 'BookOpen', color: '#f59e0b' },
-  { id: 'lazer', label: 'Lazer & Viagens', icon: 'Smile', color: '#8b5cf6' },
-  { id: 'assinaturas', label: 'Assinaturas & Serviços', icon: 'CreditCard', color: '#14b8a6' },
-  { id: 'investimentos', label: 'Investimentos & Reserva', icon: 'TrendingUp', color: '#06b6d4' },
-  { id: 'trabalho', label: 'Trabalho / Salário', icon: 'Briefcase', color: '#22c55e' },
-  { id: 'outros', label: 'Outros / Diversos', icon: 'MoreHorizontal', color: '#71717a' },
-]
+import {
+  DEFAULT_FINANCE_CATEGORIES,
+  financeCategoryService,
+  type FinanceCategory
+} from './financeCategoryService'
+
+export { DEFAULT_FINANCE_CATEGORIES, financeCategoryService, type FinanceCategory }
+export const FINANCE_CATEGORIES = DEFAULT_FINANCE_CATEGORIES
 
 export const financeService = {
   // === GASTOS FIXOS ===

@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { Plus, Edit2, Trash2, CalendarClock, CheckCircle, Clock } from 'lucide-react'
-import {
-  FINANCE_CATEGORIES,
-  type FixedExpense
-} from '../../../services/financeService'
+import { type FixedExpense } from '../../../services/financeService'
 import { useFixedExpenses, useDeleteFixedExpense, useAddTransaction } from '../hooks/useFinance'
+import { useFinanceCategories } from '../hooks/useFinanceCategories'
 import { FixedExpenseModal } from './FixedExpenseModal'
 import { useAuth } from '../../../context/AuthContext'
 import { getTodayDateString } from '../../../utils/dateUtils'
@@ -14,6 +12,7 @@ export function FixedExpensesManager() {
   const { data: fixedExpenses, isLoading } = useFixedExpenses()
   const deleteFixedExpense = useDeleteFixedExpense()
   const addTransaction = useAddTransaction()
+  const { getCategory } = useFinanceCategories()
 
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<FixedExpense | null>(null)
@@ -90,7 +89,7 @@ export function FixedExpensesManager() {
           </div>
         ) : (
           fixedExpenses?.map(expense => {
-            const cat = FINANCE_CATEGORIES.find(c => c.id === expense.categoria)
+            const cat = getCategory(expense.categoria)
             return (
               <div
                 key={expense.id}
@@ -101,7 +100,7 @@ export function FixedExpensesManager() {
                 <div className="flex items-center gap-3">
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center text-white"
-                    style={{ backgroundColor: `${cat?.color || '#6366f1'}20`, color: cat?.color || '#6366f1' }}
+                    style={{ backgroundColor: `${cat.color || '#6366f1'}20`, color: cat.color || '#6366f1' }}
                   >
                     <CalendarClock size={20} />
                   </div>
@@ -113,7 +112,7 @@ export function FixedExpensesManager() {
                       </span>
                     </div>
                     <p className="text-xs text-gray-400">
-                      Vence dia {expense.dia_vencimento} • {cat?.label.split('(')[0].trim()}
+                      Vence dia {expense.dia_vencimento} • {cat.label.split('(')[0].trim()}
                     </p>
                   </div>
                 </div>

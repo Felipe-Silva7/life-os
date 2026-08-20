@@ -7,6 +7,7 @@ import {
 } from '../../../services/financeService'
 import { useAddFixedExpense, useUpdateFixedExpense } from '../hooks/useFinance'
 import { useAuth } from '../../../context/AuthContext'
+import { CategorySelect } from './CategorySelect'
 
 interface FixedExpenseModalProps {
   expense?: FixedExpense | null
@@ -150,17 +151,10 @@ export function FixedExpenseModal({ expense, onClose }: FixedExpenseModalProps) 
           {/* Categoria */}
           <div>
             <label className="block text-xs text-gray-400 mb-1">Categoria</label>
-            <select
+            <CategorySelect
               value={categoria}
-              onChange={e => setCategoria(e.target.value)}
-              className="w-full bg-background border border-border rounded-xl p-2.5 text-sm text-white focus:border-primary outline-none"
-            >
-              {FINANCE_CATEGORIES.map(cat => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
+              onChange={setCategoria}
+            />
           </div>
 
           {/* Status Ativo */}

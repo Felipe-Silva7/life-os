@@ -34,6 +34,7 @@ import {
   useDeleteTransaction,
   useGoals
 } from '../hooks/useFinance'
+import { useFinanceCategories } from '../hooks/useFinanceCategories'
 import { FinancialSummaryCard } from '../components/FinancialSummaryCard'
 import { FinancialCharts } from '../components/FinancialCharts'
 import { TransactionModal } from '../components/TransactionModal'
@@ -52,6 +53,8 @@ export function Finance() {
   const [filterTipo, setFilterTipo] = useState<'todos' | 'receita' | 'despesa'>('todos')
   const [filterCategoria, setFilterCategoria] = useState<string>('todas')
   const [filterStatus, setFilterStatus] = useState<string>('todos')
+
+  const { categories, getCategory } = useFinanceCategories()
 
   // Modals de Transações
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false)
@@ -275,7 +278,7 @@ export function Finance() {
 
             <div className="space-y-2">
               {filteredTransactions.slice(0, 5).map(t => {
-                const cat = FINANCE_CATEGORIES.find(c => c.id === t.categoria)
+                const cat = getCategory(t.categoria)
                 const isIncome = t.tipo === 'receita'
                 return (
                   <div key={t.id} className="glass-card p-3.5 flex items-center justify-between">
@@ -290,7 +293,7 @@ export function Finance() {
                       <div>
                         <p className="font-semibold text-sm text-white">{t.descricao}</p>
                         <p className="text-[11px] text-gray-400">
-                          {formatDateSafe(t.data, 'dd/MM/yyyy')} • {cat?.label.split('(')[0].trim()}
+                          {formatDateSafe(t.data, 'dd/MM/yyyy')} • {cat.label.split('(')[0].trim()}
                         </p>
                       </div>
                     </div>
@@ -426,9 +429,9 @@ export function Finance() {
                 className="bg-background border border-border rounded-xl p-2 text-xs text-white outline-none"
               >
                 <option value="todas">Todas as categorias</option>
-                {FINANCE_CATEGORIES.map(c => (
+                {categories.map(c => (
                   <option key={c.id} value={c.id}>
-                    {c.label.split('(')[0].trim()}
+                    {c.isCustom ? `⭐ ${c.label}` : c.label.split('(')[0].trim()}
                   </option>
                 ))}
               </select>
@@ -456,7 +459,7 @@ export function Finance() {
               </div>
             ) : (
               filteredTransactions.map(t => {
-                const cat = FINANCE_CATEGORIES.find(c => c.id === t.categoria)
+                const cat = getCategory(t.categoria)
                 const isIncome = t.tipo === 'receita'
                 return (
                   <div key={t.id} className="glass-card p-3.5 flex items-center justify-between group">
@@ -473,7 +476,9 @@ export function Finance() {
                         <div className="flex items-center gap-2 text-[11px] text-gray-400">
                           <span>{formatDateSafe(t.data, 'dd/MM/yyyy')}</span>
                           <span>•</span>
-                          <span>{cat?.label.split('(')[0].trim()}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-white/5 text-gray-300">
+                            {cat.label.split('(')[0].trim()}
+                          </span>
                           {t.status === 'pendente' && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-medium">
                               Pendente
