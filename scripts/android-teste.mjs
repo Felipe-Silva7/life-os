@@ -11,6 +11,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 mkdirSync('telas', { recursive: true })
 let shot = 0
 const screen = async (name) => { await wait(2500); writeFileSync(`telas/${String(++shot).padStart(2, '0')}-${name}.png`, run('exec-out', 'screencap', '-p')) }
+/** Quanto da tela mudou entre duas capturas (0 a 1). Só os pixels dizem o que a pessoa enxerga: um elemento pode existir na página e não ser desenhado. */
+const pixels = () => run('exec-out', 'screencap')
+const changed = (a, b) => { let n = 0; const from = a.length >> 4, total = a.length - from; for (let i = from; i < a.length; i += 40) if (a[i] !== b[i]) n++; return n / (total / 40) }
 let failed = 0
 const errors = []
 const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok   ' : 'FALHA'} ${name}${ok || extra === '' ? '' : `: ${JSON.stringify(extra)}`}`); if (!ok) failed++ }
@@ -52,7 +55,7 @@ const sql = (q) => js(`const r=JSON.parse(LifeAndroid.sql(${JSON.stringify(q)},'
 async function tap(what) {
   for (let i = 0; i < 8; i++, await wait(1000)) {
     sh('rm -f /sdcard/tela.xml; uiautomator dump /sdcard/tela.xml || true')
-    const node = sh('cat /sdcard/tela.xml 2>/dev/null || true').match(/<node [^>]*>/g)?.find((n) => n.includes(`class="${what}"`) || n.toLowerCase().includes(`text="${what.toLowerCase()}"`))
+    const node = sh('cat /sdcard/tela.xml 2>/dev/null || true').match(/<node [^>]*>/g)?.find((n) => n.includes(`class="${what}"`) || [`text="${what.toLowerCase()}"`, `content-desc="${what.toLowerCase()}"`].some((x) => n.toLowerCase().includes(x)))
     const b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
     if (b) { sh(`input tap ${(+b[1] + +b[3]) >> 1} ${(+b[2] + +b[4]) >> 1}`); await wait(1500); return }
   }
@@ -95,8 +98,20 @@ try {
   // Botão voltar do Android.
   await nav('Dinheiro'); await until(`location.pathname==='/dinheiro'`)
   await screen('dinheiro')
-  await js(`document.querySelector('[aria-label="Novo lançamento"]').click()`)
+  const before = pixels()
+  await tap('Novo lançamento')
   check('formulário abre', await until(`!!document.querySelector('dialog[open]')`))
+  await wait(1500)
+  const seen = changed(before, pixels())
+  check('e aparece na tela', seen > 0.2, seen)
+  if (seen <= 0.2) {
+    console.log('DIAG', JSON.stringify(await js(`const d=document.querySelector('dialog'),r=d.getBoundingClientRect(),s=getComputedStyle(d),e=document.elementFromPoint(innerWidth/2,innerHeight-120); return {r:[r.x,r.y,r.width,r.height],op:s.opacity,disp:s.display,vis:s.visibility,pos:s.position,anim:s.animationName,modal:d.matches(':modal'),hit:e&&e.tagName+'.'+e.className.slice(0,60),inner:[innerWidth,innerHeight],hidden:document.hidden,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,raf:await Promise.race([new Promise(r=>requestAnimationFrame(()=>r('ok'))),new Promise(r=>setTimeout(()=>r('parado'),2000))])}`)))
+    writeFileSync('telas/diag-cdp.png', Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'))
+    console.log('DIAG depois da captura interna', changed(before, pixels()))
+    sh('input swipe 500 1500 500 1400 200'); await wait(1000)
+    console.log('DIAG depois de arrastar', changed(before, pixels()))
+    writeFileSync('telas/diag-arrastar.png', run('exec-out', 'screencap', '-p'))
+  }
   await screen('formulario')
   await js(`document.querySelector('dialog input[type=text],dialog input:not([type])')?.focus(); return 1`)
   await back()
