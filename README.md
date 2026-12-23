@@ -1,68 +1,40 @@
-# Life OS - Personal Organization System
+# Life OS
 
-Sistema modular de organização pessoal construído com React, Vite, Tailwind CSS e Supabase.
+Dinheiro, corpo, mente e garagem num app só, que roda no seu computador. Não usa nuvem nem conta.
 
-## Stack Tecnológica
-- **Frontend:** React + Vite + TypeScript
-- **Estilização:** Tailwind CSS + Lucide Icons
-- **Backend/DB:** Supabase (Auth + Postgres)
-- **Gerenciamento de Estado:** React Query (TanStack Query)
-- **Routing:** React Router DOM
-- **PWA:** Vite PWA Plugin
+## Abrir
 
-## Módulos Implementados
-1. **Dashboard:** Visão geral financeira e atalhos.
-2. **Gestão de Veículos:** CRUD de veículos, logs de manutenção/abastecimento, alertas de troca de óleo.
-3. **Saúde & Bio-hacking:** Checklist diário de hábitos, registro de atividades físicas, streaks.
-4. **Biblioteca:** Gestão de leitura (fila, lendo, lidos), avaliações e progresso.
+Dê dois cliques em **Life OS.cmd**. Ele abre o app numa janela do Chrome e deixa uma janela preta minimizada: ela é o servidor, e fechá-la desliga o app. Requer Node.js 24 ou mais novo.
 
-## Configuração Inicial
+## Onde ficam os dados
 
-### 1. Variáveis de Ambiente
-Renomeie `.env.example` para `.env.local` e adicione suas credenciais do Supabase:
+Em `C:\Users\<você>\LifeOS`, fora desta pasta:
 
-```env
-VITE_SUPABASE_URL=sua_url_supabase
-VITE_SUPABASE_ANON_KEY=sua_anon_key
-```
+- `lifeos.db`: o banco (SQLite)
+- `backups`: uma cópia por dia, com restauração em Ajustes
+- `arquivos`: fotos e notas fiscais. As cópias diárias não incluem esta pasta; a opção "Cópia em outra pasta" inclui.
 
-### 2. Banco de Dados (Supabase)
-Execute o script `init_schema.sql` no Editor SQL do seu projeto Supabase para criar:
-- Tabelas (profiles, vehicles, vehicle_logs, health_habits, health_activities, library)
-- Políticas de Segurança (RLS)
-- Triggers (criação automática de profile)
+Defina `LIFEOS_DATA_DIR` para usar outro lugar.
 
-### 3. Instalação e Execução
+## Dados do Life OS antigo
 
-```bash
-# Instalar dependências
-npm install
+Baixe o backup do projeto no painel do Supabase (`.gz` ou `.sql`) e envie em **Ajustes › Trazer dados do Life OS antigo**. Enviar o mesmo arquivo duas vezes não duplica nada. Fotos guardadas no Supabase não vêm no backup.
 
-# Rodar em desenvolvimento
-npm run dev
-```
+## Celular
 
-## Estrutura do Projeto (Clean Architecture)
+Em **Ajustes › Acesso pelo celular**, ligue e leia o código QR. Funciona na mesma rede Wi-Fi, com o computador ligado. A conexão não é criptografada, então use só em redes de confiança.
 
-```
-src/
-├── components/     # Componentes globais (UI, Layout, AuthGuard)
-├── context/        # Contextos globais (AuthContext)
-├── features/       # Módulos funcionais (Dashboard, Vehicles, Health, Library)
-│   └── [feature]/
-│       ├── components/ # Componentes específicos da feature
-│       ├── pages/      # Páginas da feature
-│       ├── hooks/      # Hooks (React Query)
-│       └── utils/      # Lógica auxiliar
-├── services/       # Comunicação com Supabase (API calls)
-├── lib/            # Configurações de bibliotecas (supabaseClient)
-├── types/          # Definições de tipos TypeScript e Database
-└── routes/         # (Opcional) Configurações de rotas
-```
+## Desenvolvimento
 
-## Funcionalidades PWA
-O app é instalável em dispositivos móveis. Build para produção gera o Service Worker.
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | servidor e interface com recarga automática |
+| `npm run demo` | app com dados fictícios numa pasta temporária, em `localhost:4850` |
+| `npm test` | testes |
+| `npm run build` | confere os tipos e monta a interface em `dist` (necessário após mudar `src`) |
 
-```bash
-npm run build
-```
+- `shared/`: regras puras (datas, dinheiro, treino, leitura, veículos, interpretação de frases). `entities.ts` define as tabelas uma vez e gera SQL, validação e tipos.
+- `server/`: HTTP e SQLite, sem dependências externas.
+- `src/`: interface em React.
+
+Dinheiro é sempre inteiro em centavos, e datas são texto `AAAA-MM-DD` no fuso local.
