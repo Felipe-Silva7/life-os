@@ -33,9 +33,10 @@ async function connect() {
         const m = JSON.parse(data)
         if (m.id) { const [ok, fail] = pending.get(m.id); pending.delete(m.id); m.error ? fail(new Error(m.error.message)) : ok(m.result) }
         else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text)
+        else if (m.method === 'Log.entryAdded' && m.params.entry.source === 'security') errors.push(m.params.entry.text.slice(0, 200))
         else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '))
       }
-      await cdp('Runtime.enable'); await cdp('Page.enable')
+      await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Log.enable')
       await until(`!!document.querySelector('h1')`)
       return
     } catch { await wait(1000) }
@@ -104,16 +105,42 @@ try {
   await wait(1500)
   const seen = changed(before, pixels())
   check('e aparece na tela', seen > 0.2, seen)
-  if (seen <= 0.2) {
-    console.log('DIAG', JSON.stringify(await js(`const d=document.querySelector('dialog'),r=d.getBoundingClientRect(),s=getComputedStyle(d),e=document.elementFromPoint(innerWidth/2,innerHeight-120); return {r:[r.x,r.y,r.width,r.height],op:s.opacity,disp:s.display,vis:s.visibility,pos:s.position,anim:s.animationName,modal:d.matches(':modal'),hit:e&&e.tagName+'.'+e.className.slice(0,60),inner:[innerWidth,innerHeight],hidden:document.hidden,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,raf:await Promise.race([new Promise(r=>requestAnimationFrame(()=>r('ok'))),new Promise(r=>setTimeout(()=>r('parado'),2000))])}`)))
-    writeFileSync('telas/diag-cdp.png', Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64'))
-    console.log('DIAG depois da captura interna', changed(before, pixels()))
-    sh('input swipe 500 1500 500 1400 200'); await wait(1000)
-    console.log('DIAG depois de arrastar', changed(before, pixels()))
-    writeFileSync('telas/diag-arrastar.png', run('exec-out', 'screencap', '-p'))
-  }
   await screen('formulario')
-  await js(`document.querySelector('dialog input[type=text],dialog input:not([type])')?.focus(); return 1`)
+  // Preencher com o teclado do Android, fechar o teclado com voltar e salvar.
+  await tap('android.widget.EditText')
+  sh('input text 25,90')
+  await js(`document.querySelector('dialog input[placeholder^=Mercado]').focus(); return 1`)
+  await cdp('Input.insertText', { text: 'Farmácia' })
+  await screen('formulario-preenchido')
+  if (sh('dumpsys input_method').includes('mInputShown=true')) await back()
+  check('voltar com o teclado aberto não fecha o formulário', await js(`!!document.querySelector('dialog[open]')`))
+  await tap('Salvar')
+  check('lançamento salvo pelo formulário', (await sql("SELECT amount_cents c FROM transactions WHERE description = 'Farmácia'"))[0]?.c === 2590)
+  await js(`[...document.querySelectorAll('button')].find(b=>b.textContent==='Desfazer').click(); return 1`)
+  await wait(500)
+  check('desfazer remove o lançamento', (await sql('SELECT * FROM transactions')).length === 4)
+
+  // Sem toque (sem o redesenho forçado), só para medir; com animações desligadas e ligadas.
+  const measure = async (label) => {
+    const out = []
+    for (let i = 0; i < 3; i++) {
+      const a = pixels()
+      await js(`document.querySelector('[aria-label="Novo lançamento"]').click(); return 1`); await wait(1200)
+      const opened = changed(a, pixels())
+      await js(`return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`); await wait(400)
+      const raf = changed(a, pixels())
+      await js(`history.length; lifeBack(); return 1`); await wait(1200)
+      out.push([opened, raf, changed(a, pixels())].map((n) => n.toFixed(2)).join('/'))
+    }
+    console.log('MEDIDA', label, 'abrir/quadro extra/fechar:', out.join('  '))
+  }
+  await measure('sem animação')
+  ws.close(); sh(`am force-stop ${PKG}`); sh('settings put global animator_duration_scale 1; settings put global transition_animation_scale 1; settings put global window_animation_scale 1')
+  await start(); await nav('Dinheiro'); await wait(1500)
+  await measure('com animação')
+  sh('settings put global animator_duration_scale 0; settings put global transition_animation_scale 0; settings put global window_animation_scale 0')
+
+  await tap('Novo lançamento')
   await back()
   check('voltar fecha só o formulário', await js(`!document.querySelector('dialog[open]') && location.pathname==='/dinheiro'`))
   await back()

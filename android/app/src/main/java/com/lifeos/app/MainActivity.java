@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -137,12 +138,24 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); if (web != null) web.saveState(out); }
     @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
 
+    /**
+     * O WebView às vezes não avisa o Android que há um quadro novo quando a página muda de uma vez só, sem animação, e a tela
+     * fica parada no quadro antigo. Pedir o redesenho logo depois do toque garante que o resultado apareça.
+     */
+    private final Runnable redraw = () -> { if (web != null) web.invalidate(); };
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && root != null) for (int ms : new int[]{60, 200, 600}) root.postDelayed(redraw, ms);
+        return super.dispatchTouchEvent(e);
+    }
+
     @SuppressWarnings("deprecation")
     @SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
         if (web == null) { finish(); return; }
-        web.evaluateJavascript("!!(window.lifeBack && window.lifeBack())", handled -> { if (!"true".equals(handled)) moveTaskToBack(true); });
+        web.evaluateJavascript("!!(window.lifeBack && window.lifeBack())", handled -> { if (!"true".equals(handled)) moveTaskToBack(true); else root.postDelayed(redraw, 100); });
     }
 
     private void open(Uri uri) {
