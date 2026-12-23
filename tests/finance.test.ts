@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { categoryTotals, findSubscriptions, goalStatus, occurrences, outlook, variablePace } from '../shared/finance.ts'
-import { parseMoney } from '../shared/numbers.ts'
+import { moneyRound, parseMoney } from '../shared/numbers.ts'
 import { decodeText, matchLines, parseStatement } from '../shared/statement.ts'
 import { addMonths, addMonthsToDate, dayInMonth, startOfWeek } from '../shared/dates.ts'
 import { row } from './helpers.ts'
@@ -118,4 +118,11 @@ describe('extratos', () => {
     const r = matchLines(lines, [tx('2026-12-02', 4590), tx('2026-12-05', 300000, { type: 'income', import_key: 'ofx:99:a2' })])
     expect(r.map((x) => x.status)).toEqual(['similar', 'imported'])
   })
+})
+
+it('valor arredondado é o mesmo com sinal trocado', () => {
+  const plain = (c: number) => moneyRound(c).replace(/\s/g, ' ')
+  expect(plain(13250)).toBe('R$ 133')
+  expect(plain(-13250)).toBe('-R$ 133')
+  expect(plain(-30)).toBe('R$ 0')
 })

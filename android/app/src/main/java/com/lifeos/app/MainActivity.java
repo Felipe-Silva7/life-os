@@ -19,6 +19,7 @@ import android.print.PrintManager;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.JsResult;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -192,6 +193,17 @@ public final class MainActivity extends Activity {
     }
 
     private final class Pickers extends WebChromeClient {
+        /** A primeira linha da pergunta vira título; o padrão do Android mostraria o endereço interno da página. */
+        @Override
+        public boolean onJsConfirm(WebView v, String url, String message, JsResult result) {
+            String[] parts = message.split("\n\n", 2);
+            AlertDialog.Builder b = new AlertDialog.Builder(MainActivity.this).setTitle(parts[0])
+                    .setPositiveButton("Continuar", (d, w) -> result.confirm()).setNegativeButton("Cancelar", (d, w) -> result.cancel()).setOnCancelListener(d -> result.cancel());
+            if (parts.length > 1) b.setMessage(parts[1]);
+            b.show();
+            return true;
+        }
+
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams params) {
             if (chooser != null) chooser.onReceiveValue(null);

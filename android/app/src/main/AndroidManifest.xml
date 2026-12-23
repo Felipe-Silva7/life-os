@@ -28,6 +28,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <provider android:name=".Share" android:authorities="com.lifeos.app.enviar" android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".Alarms" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

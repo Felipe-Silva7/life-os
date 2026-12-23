@@ -56,6 +56,9 @@ dialog[open] { animation: rise .18s ease-out; }
 .toast { animation: rise .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 
+/* Com o teclado do celular aberto sobra pouca altura: a tela fica para o que se está escrevendo. */
+@media (max-height: 560px) and (max-width: 767px) and (pointer: coarse) { .hide-typing { display: none !important; } }
+
 @media print {
   :root, :root[data-theme='dark'], :root:not([data-theme='light']) { --ground: #fff; --surface: #fff; --sunken: #f1f1f1; --line: #ccc; --ink: #000; --soft: #444; color-scheme: light; }
   .no-print { display: none !important; }

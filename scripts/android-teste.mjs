@@ -10,7 +10,7 @@ const sh = (cmd) => adb('shell', cmd)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 mkdirSync('telas', { recursive: true })
 let shot = 0
-const screen = async (name) => { await wait(700); writeFileSync(`telas/${String(++shot).padStart(2, '0')}-${name}.png`, run('exec-out', 'screencap', '-p')) }
+const screen = async (name) => { await wait(2500); writeFileSync(`telas/${String(++shot).padStart(2, '0')}-${name}.png`, run('exec-out', 'screencap', '-p')) }
 let failed = 0
 const errors = []
 const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok   ' : 'FALHA'} ${name}${ok || extra === '' ? '' : `: ${JSON.stringify(extra)}`}`); if (!ok) failed++ }
@@ -31,7 +31,6 @@ async function connect() {
         if (m.id) { const [ok, fail] = pending.get(m.id); pending.delete(m.id); m.error ? fail(new Error(m.error.message)) : ok(m.result) }
         else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text)
         else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '))
-        else if (m.method === 'Page.javascriptDialogOpening') void cdp('Page.handleJavaScriptDialog', { accept: true })
       }
       await cdp('Runtime.enable'); await cdp('Page.enable')
       await until(`!!document.querySelector('h1')`)
@@ -49,24 +48,37 @@ async function until(cond, ms = 10000) { for (const end = Date.now() + ms; Date.
 const click = (text, sel = 'main button, main a') => js(`const b=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.textContent.trim()===${JSON.stringify(text)}); if(!b) throw new Error('não achei ${text}'); b.click(); return true`)
 const nav = (label) => js(`const a=[...document.querySelectorAll('nav a')].filter(x=>x.offsetParent&&x.textContent.trim()===${JSON.stringify(label)})[0]; a.click(); return true`)
 const sql = (q) => js(`const r=JSON.parse(LifeAndroid.sql(${JSON.stringify(q)},'[]')); if(r.error) throw new Error(r.error); return r.rows`)
+/** Toque de verdade no meio do primeiro elemento desse tipo ou com esse texto. */
+async function tap(what) {
+  for (let i = 0; i < 8; i++, await wait(1000)) {
+    sh('rm -f /sdcard/tela.xml; uiautomator dump /sdcard/tela.xml || true')
+    const node = sh('cat /sdcard/tela.xml 2>/dev/null || true').match(/<node [^>]*>/g)?.find((n) => n.includes(`class="${what}"`) || n.toLowerCase().includes(`text="${what.toLowerCase()}"`))
+    const b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+    if (b) { sh(`input tap ${(+b[1] + +b[3]) >> 1} ${(+b[2] + +b[4]) >> 1}`); await wait(1500); return }
+  }
+  throw new Error(`não achei ${what} na tela`)
+}
 const back = async () => { sh('input keyevent 4'); await wait(600) }
 const start = async () => { sh(`am start -W -n ${PKG}/.MainActivity`); await connect() }
 
 try {
   adb('install', '-r', process.argv[2])
   sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
+  sh('settings put secure show_ime_with_hard_keyboard 1')
   sh('cmd connectivity airplane-mode enable')
   await start()
   console.log('WebView', await js('navigator.userAgent.match(/Chrome.(\\d+)/)[1]'))
   await screen('hoje-vazio')
 
   // Escrever e tocar em Registrar, como a pessoa faria.
-  await js(`document.getElementById('captura').focus()`)
+  const tall = await js('innerHeight')
+  await tap('android.widget.EditText')
   await cdp('Input.insertText', { text: 'almoço 32,50, comprei tênis 300 em 3x, bebi 500ml de água e dormi 7h30' })
   await wait(1200)
   await screen('registro-com-teclado')
-  const h = await js('innerHeight'), full = await js('screen.height')
-  check('o teclado não cobre a tela', h < full * 0.8 || !sh('dumpsys input_method').includes('mInputShown=true'), { h, full })
+  const h = await js('innerHeight')
+  check('o teclado abre e a tela encolhe para caber', sh('dumpsys input_method').includes('mInputShown=true') && h < tall - 150, { h, tall })
+  check('o que está sendo escrito fica visível', await js(`const r=document.getElementById('captura').getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight`))
   await cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
   await cdp('Input.dispatchKeyEvent', { type: 'char', text: '\r', key: 'Enter' })
   await wait(1000)
@@ -86,6 +98,7 @@ try {
   await js(`document.querySelector('[aria-label="Novo lançamento"]').click()`)
   check('formulário abre', await until(`!!document.querySelector('dialog[open]')`))
   await screen('formulario')
+  await js(`document.querySelector('dialog input[type=text],dialog input:not([type])')?.focus(); return 1`)
   await back()
   check('voltar fecha só o formulário', await js(`!document.querySelector('dialog[open]') && location.pathname==='/dinheiro'`))
   await back()
@@ -115,8 +128,10 @@ try {
   // Restaurar de dentro do app.
   await sql('DELETE FROM transactions')
   await js(`document.querySelector('details').open=true`)
-  await click('Restaurar')
-  await wait(2000)
+  await js(`setTimeout(()=>[...document.querySelectorAll('main button')].find(b=>b.textContent==='Restaurar').click(),50); return 1`)
+  await screen('confirmar')
+  await tap('Continuar')
+  await wait(1500)
   check('restaurar cópia interna traz tudo de volta', (await sql('SELECT * FROM transactions')).length === 4)
 
   // Celular novo: apaga o app inteiro e restaura pelo arquivo.
@@ -133,11 +148,13 @@ try {
   adb('push', '/tmp/copia.zip', '/data/local/tmp/copia.zip'); sh(`chmod 644 /data/local/tmp/copia.zip; run-as ${PKG} cp /data/local/tmp/copia.zip cache/restaurar`)
   sh(`am start -W -n ${PKG}/.MainActivity`); await wait(800)
   await js(`setTimeout(()=>lifeEvent('picked'),50); return 1`)
-  await wait(2500)
+  await tap('Continuar')
+  await wait(1500)
   check('restaurar do arquivo traz os lançamentos', (await sql('SELECT * FROM transactions')).length === 4)
   check('e as fotos', await js(`const i=new Image();i.src=${JSON.stringify(photo.url)};await i.decode();return i.naturalWidth===40`).catch(() => false))
   sh(`echo lixo > /data/local/tmp/ruim; run-as ${PKG} cp /data/local/tmp/ruim cache/restaurar`)
   await js(`setTimeout(()=>lifeEvent('picked'),50); return 1`)
+  await tap('Continuar')
   check('arquivo errado é recusado com aviso', await until(`document.body.textContent.includes('não é uma cópia válida')`))
   check('sem perder nada', (await sql('SELECT * FROM transactions')).length === 4)
 
@@ -148,7 +165,10 @@ try {
   // Compartilhar.
   await click('Enviar cópia'); await wait(2000)
   check('a tela de compartilhar abre', /chooser|resolver/i.test(sh('dumpsys activity activities | grep -i ResumedActivity')))
-  await screen('compartilhar'); await back()
+  await screen('compartilhar')
+  sh('rm -f /sdcard/tela.xml; uiautomator dump /sdcard/tela.xml || true')
+  check('com o nome certo do arquivo', /life-os-\d{4}-\d\d-\d\d/.test(sh('cat /sdcard/tela.xml 2>/dev/null || true')))
+  await back()
   sh(`am start -W -n ${PKG}/.MainActivity`)
 
   // Lembrete com o app fechado em segundo plano, e fim do descanso com a tela apagada.
@@ -167,7 +187,7 @@ try {
   // Tema escuro do sistema.
   sh('cmd uimode night yes'); await wait(1500); ws.close(); await start(); await wait(800)
   check('acompanha o tema escuro', (await js(`getComputedStyle(document.documentElement).backgroundColor`)) === 'rgb(13, 20, 18)')
-  await screen('hoje-escuro')
+  await screen('ajustes-escuro')
   await nav('Dinheiro'); await wait(800); await screen('dinheiro-escuro')
   check('nenhum erro na interface', errors.length === 0, errors.slice(0, 5))
 } catch (e) {

@@ -217,10 +217,8 @@ final class Db {
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = cr.insert(table, v);
         if (uri == null) throw new IOException("o Android não deixou gravar em Documentos");
-        try (OutputStream raw = cr.openOutputStream(uri); ZipOutputStream zip = new ZipOutputStream(raw)) {
-            put(zip, from, "lifeos.db");
-            File[] all = photos.listFiles();
-            if (all != null) for (File f : all) put(zip, f, "arquivos/" + f.getName());
+        try (OutputStream raw = cr.openOutputStream(uri)) {
+            pack(raw, from);
         } catch (Exception e) {
             cr.delete(uri, null, null);
             throw e;
@@ -247,6 +245,14 @@ final class Db {
         }
     }
 
+    private void pack(OutputStream raw, File from) throws IOException {
+        try (ZipOutputStream zip = new ZipOutputStream(raw)) {
+            put(zip, from, "lifeos.db");
+            File[] all = photos.listFiles();
+            if (all != null) for (File f : all) put(zip, f, "arquivos/" + f.getName());
+        }
+    }
+
     private static void put(ZipOutputStream zip, File f, String name) throws IOException {
         zip.putNextEntry(new ZipEntry(name));
         Files.copy(f.toPath(), zip);
@@ -257,7 +263,12 @@ final class Db {
         File tmp = new File(app.getCacheDir(), "enviar.db");
         try {
             copyTo(tmp);
-            return export(tmp, "life-os-" + day + ".zip");
+            File dir = Share.dir(app);
+            clear(dir);
+            dir.mkdirs();
+            File zip = new File(dir, "life-os-" + day + ".zip");
+            try (OutputStream raw = new FileOutputStream(zip)) { pack(raw, tmp); }
+            return Share.uri(zip);
         } finally {
             tmp.delete();
         }

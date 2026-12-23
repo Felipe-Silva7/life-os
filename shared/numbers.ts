@@ -3,7 +3,8 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 const brl0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 
 export const money = (cents: number) => brl.format(cents / 100)
-export const moneyRound = (cents: number) => brl0.format(Math.round(cents / 100))
+/** Arredonda pelo valor absoluto, para um gasto e o saldo negativo dele mostrarem o mesmo número. */
+export const moneyRound = (cents: number) => brl0.format(Math.sign(cents) * Math.round(Math.abs(cents) / 100) || 0)
 export const num = (n: number, digits = 1) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: digits }).format(n)
 export const percent = (ratio: number) => `${Math.round(ratio * 100)}%`
 export const plural = (n: number, one: string, many: string) => `${num(n)} ${Math.abs(n) === 1 ? one : many}`

@@ -101,12 +101,12 @@ function Shell() {
         {status === 'loading' ? <p className="text-soft">Abrindo…</p> : <Suspense fallback={<p className="text-soft">Abrindo…</p>}><Outlet /></Suspense>}
       </main>
 
-      {pathname !== '/' && !pathname.startsWith('/treinar') && (
-        <button type="button" onClick={capture} aria-label="Registrar" className="no-print fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 grid size-14 place-items-center rounded-full bg-ink text-ground shadow-float md:hidden">
+      {!/^\/($|treinar|ajustes|revisao)/.test(pathname) && (
+        <button type="button" onClick={capture} aria-label="Registrar" className="no-print hide-typing fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 grid size-14 place-items-center rounded-full bg-ink text-ground shadow-float md:hidden">
           <Plus size={26} aria-hidden />
         </button>
       )}
-      <nav aria-label="Principal" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Principal" className="no-print hide-typing fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.filter((n) => n.phone).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('flex min-h-15 flex-col items-center justify-center gap-1 text-xs', isActive ? 'font-semibold' : 'text-soft')}>
             {({ isActive }) => (<><n.icon size={21} aria-hidden style={{ color: isActive && n.area ? `var(--${n.area})` : undefined }} />{n.label}</>)}
