@@ -1,28 +1,29 @@
 # Life OS
 
-Dinheiro, corpo, mente e garagem num app só, que roda no seu computador. Não usa nuvem nem conta.
+Dinheiro, corpo, mente e garagem num app só. Funciona sozinho no celular Android, sem internet, nuvem ou conta.
 
-## Abrir
+## No celular
 
-Dê dois cliques em **Life OS.cmd**. Ele abre o app numa janela do Chrome e deixa uma janela preta minimizada: ela é o servidor, e fechá-la desliga o app. Requer Node.js 24 ou mais novo.
+Instale o **Life OS.apk** (Android 10 ou mais novo). Os dados ficam no aparelho.
 
-## Onde ficam os dados
+- Todo dia o app grava uma cópia em `Documentos/LifeOS`, com banco e fotos. As 7 mais novas ficam lá mesmo se o app for desinstalado.
+- **Ajustes › Enviar cópia** manda esse arquivo para o Drive, e-mail ou outro lugar. É o que protege contra perda do celular.
+- **Ajustes › Restaurar de um arquivo** traz tudo de volta em outro aparelho.
+- **Ajustes › Trazer dados do Life OS antigo** importa o backup do Supabase (`.gz` ou `.sql`). Fotos guardadas no Supabase não vêm nele.
 
-Em `C:\Users\<você>\LifeOS`, fora desta pasta:
+A internet só é usada para as imagens dos exercícios e a busca de livros. Se o backup do próprio Android estiver ligado no aparelho, ele inclui o app, como faz com os demais.
 
-- `lifeos.db`: o banco (SQLite)
-- `backups`: uma cópia por dia, com restauração em Ajustes
-- `arquivos`: fotos e notas fiscais. As cópias diárias não incluem esta pasta; a opção "Cópia em outra pasta" inclui.
+### Gerar um APK novo
 
-Defina `LIFEOS_DATA_DIR` para usar outro lugar.
+1. Suba a mudança. O GitHub Actions monta o APK e o testa num Android emulado, em modo avião.
+2. Rode `npm run apk`. Ele baixa, assina e salva `Life OS.apk` nesta pasta.
+3. Instale por cima do atual: os dados continuam.
 
-## Dados do Life OS antigo
+A chave de assinatura fica em `C:\Users\<você>\LifeOS-chave`. **Guarde uma cópia**: sem ela o Android não aceita atualizar o app instalado.
 
-Baixe o backup do projeto no painel do Supabase (`.gz` ou `.sql`) e envie em **Ajustes › Trazer dados do Life OS antigo**. Enviar o mesmo arquivo duas vezes não duplica nada. Fotos guardadas no Supabase não vêm no backup.
+## No computador (opcional)
 
-## Celular
-
-Em **Ajustes › Acesso pelo celular**, ligue e leia o código QR. Funciona na mesma rede Wi-Fi, com o computador ligado. A conexão não é criptografada, então use só em redes de confiança.
+Dê dois cliques em **Life OS.cmd** (requer Node.js 24). É uma versão separada, com dados próprios em `C:\Users\<você>\LifeOS`; ela não sincroniza com o app do celular.
 
 ## Desenvolvimento
 
@@ -31,10 +32,13 @@ Em **Ajustes › Acesso pelo celular**, ligue e leia o código QR. Funciona na m
 | `npm run dev` | servidor e interface com recarga automática |
 | `npm run demo` | app com dados fictícios numa pasta temporária, em `localhost:4850` |
 | `npm test` | testes |
-| `npm run build` | confere os tipos e monta a interface em `dist` (necessário após mudar `src`) |
+| `npm run build` | confere os tipos e monta a interface em `dist` |
+| `npm run apk` | baixa e assina o último APK aprovado nos testes |
 
 - `shared/`: regras puras (datas, dinheiro, treino, leitura, veículos, interpretação de frases). `entities.ts` define as tabelas uma vez e gera SQL, validação e tipos.
-- `server/`: HTTP e SQLite, sem dependências externas.
-- `src/`: interface em React.
+- `core/`: banco, operações e importação, iguais no celular e no computador.
+- `src/`: interface em React. `phone.ts` liga a interface ao Android.
+- `android/`: o app nativo, sem dependências. `Db.java` executa SQL e cuida das cópias; `Bridge.java` é o que a interface pode chamar.
+- `server/`: a versão do computador, HTTP e SQLite.
 
 Dinheiro é sempre inteiro em centavos, e datas são texto `AAAA-MM-DD` no fuso local.

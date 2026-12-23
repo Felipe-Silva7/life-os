@@ -239,7 +239,7 @@ export class App {
     const upload = pathname.startsWith('/files/')
     const root = upload ? join(this.opts.dataDir, 'arquivos') : this.opts.webDir
     let path: string
-    try { path = join(root, decodeURIComponent(upload ? pathname.slice('/files'.length) : pathname)) } catch { throw new UserError('Endereço inválido.', 400) }
+    try { path = join(root, decodeURIComponent(upload ? pathname.slice('/files'.length) : pathname).replaceAll('\\', '/')) } catch { throw new UserError('Endereço inválido.', 400) }
     if (path !== root && !path.startsWith(root + sep)) throw new UserError('Endereço inválido.', 400)
     const isFile = (p: string) => existsSync(p) && statSync(p).isFile()
     if (!isFile(path)) {
