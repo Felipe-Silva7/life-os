@@ -6,7 +6,8 @@ import { gzipSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { App } from '../server/app.ts'
-import { Store } from '../server/db.ts'
+import { openDb } from '../server/db.ts'
+import { Store } from '../core/store.ts'
 import { addMonthsToDate, monthOf, todayISO } from '../shared/dates.ts'
 import type { Data } from '../shared/entities.ts'
 
@@ -166,7 +167,7 @@ describe('backup', () => {
   })
   it('acrescenta coluna nova sem perder dados', () => {
     const path = join(dir, 'velho.db')
-    const s = new Store(path)
+    const s = new Store(openDb(path))
     s.db.exec(`CREATE TABLE goals (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, title TEXT NOT NULL, target_cents INTEGER NOT NULL); INSERT INTO goals VALUES ('g','2026-01-01','Bike',5)`)
     s.migrate()
     expect(s.all('goals')).toMatchObject([{ title: 'Bike', paused: false, deadline: null }])

@@ -1,0 +1,64 @@
+name: Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [app-android, main]
+    paths: ['src/**', 'core/**', 'shared/**', 'public/**', 'android/**', 'scripts/android-*', 'index.html', 'package-lock.json', '.github/workflows/android.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx vitest run
+      # A versão final sai sem assinatura: a chave fica só no computador do dono (npm run apk).
+      - run: gradle assembleRelease assembleDebug lintRelease -Pbuild=$((GITHUB_RUN_NUMBER + 1)) --no-daemon
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          retention-days: 14
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: lint, path: android/app/build/reports, if-no-files-found: ignore }
+  testar:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node scripts/android-teste.mjs apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: telas, path: telas, if-no-files-found: ignore }

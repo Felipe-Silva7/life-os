@@ -11,6 +11,7 @@ export function openSheet(render: (close: () => void) => ReactNode) {
   set([...stack, { id, node: render(() => set(stack.filter((s) => s.id !== id))) }])
 }
 export const hasSheet = () => stack.length > 0
+export const closeTopSheet = () => set(stack.slice(0, -1))
 
 export function SheetHost() {
   const all = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => stack)

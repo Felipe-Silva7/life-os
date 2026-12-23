@@ -1,9 +1,8 @@
 /** Traz os dados do Life OS antigo a partir do backup que o Supabase deixa baixar (pg_dump em texto ou .gz). */
-import { gunzipSync } from 'node:zlib'
 import { MUSCLES, DEFAULT_HABITS, type Draft, type Table } from '../shared/entities.ts'
 import { WEEKDAYS } from '../shared/dates.ts'
 import { normalize } from '../shared/numbers.ts'
-import { UserError, type Store } from './db.ts'
+import { UserError, type Store } from './store.ts'
 
 type Raw = Record<string, string | null>
 export type LegacyTables = Record<string, Raw[]>
@@ -27,13 +26,24 @@ export function parseDump(sql: string): LegacyTables {
   return out
 }
 
-export function readLegacy(bytes: Buffer): LegacyTables {
+async function gunzip(bytes: Uint8Array<ArrayBuffer>) {
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  let size = 0
+  for (const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(); ;) {
+    const { done, value } = await reader.read()
+    if (done) return new Uint8Array(await new Blob(parts).arrayBuffer())
+    if ((size += value.length) > 500_000_000) { void reader.cancel(); throw new Error('grande demais') }
+    parts.push(value as Uint8Array<ArrayBuffer>)
+  }
+}
+
+export async function readLegacy(bytes: Uint8Array<ArrayBuffer>): Promise<LegacyTables> {
   let raw = bytes
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    try { raw = gunzipSync(bytes, { maxOutputLength: 500_000_000 }) } catch { throw new UserError('Não consegui descompactar o arquivo .gz. Baixe o backup de novo e tente outra vez.') }
+    try { raw = await gunzip(bytes) } catch { throw new UserError('Não consegui descompactar o arquivo .gz. Baixe o backup de novo e tente outra vez.') }
   }
-  if (raw.subarray(0, 5).toString() === 'PGDMP') throw new UserError('Este backup está no formato binário do Postgres. No painel do Supabase, baixe o backup em texto (.sql ou .gz).')
-  const tables = parseDump(raw.toString('utf8'))
+  if (new TextDecoder().decode(raw.subarray(0, 5)) === 'PGDMP') throw new UserError('Este backup está no formato binário do Postgres. No painel do Supabase, baixe o backup em texto (.sql ou .gz).')
+  const tables = parseDump(new TextDecoder().decode(raw))
   const known = ['financial_transactions', 'health_habits', 'library', 'vehicles', 'gym_workout_plans']
   if (!known.some((t) => t in tables)) throw new UserError('Este arquivo não parece ser um backup do Life OS antigo.')
   return tables

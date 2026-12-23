@@ -5,6 +5,7 @@ import { adviseLoad, exerciseHistory, repRange } from '../../shared/body.ts'
 import { formatShort, todayISO } from '../../shared/dates.ts'
 import { num, parseNumber, plural } from '../../shared/numbers.ts'
 import { op, useData } from '../store.ts'
+import { phone } from '../phone.ts'
 import { inputClass } from '../form.tsx'
 import { areaStyle, Button, cx, Empty, IconButton, Meter } from '../ui.tsx'
 
@@ -36,6 +37,10 @@ export default function Workout() {
   const finished = useRef(false)
   useEffect(() => { if (!finished.current) localStorage.setItem(key(id), JSON.stringify(live)) }, [id, live])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t) }, [])
+
+  // Com a tela apagada, quem avisa o fim do descanso é o Android.
+  useEffect(() => { phone?.rest(live.restUntil) }, [live.restUntil])
+  useEffect(() => () => phone?.rest(null), [])
 
   const rest = live.restUntil ? Math.max(0, (live.restUntil - now) / 1000) : 0
   useEffect(() => {

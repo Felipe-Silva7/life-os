@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarCheck, Car, Dumbbell, BookOpen, Plus, Settings, Sun, Wallet, X } from 'lucide-react'
 import { habitValues, isDone, isScheduled } from '../shared/body.ts'
 import { dismiss, reload, useLife, useToasts, useToday } from './store.ts'
-import { hasSheet, openSheet, SheetHost } from './sheets.tsx'
+import { closeTopSheet, hasSheet, openSheet, SheetHost } from './sheets.tsx'
+import { phone } from './phone.ts'
 import { CaptureSheet } from './capture.tsx'
 import { Button, cx, IconButton } from './ui.tsx'
 import { Today } from './pages/Today.tsx'
@@ -55,6 +56,7 @@ function Shell() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useReminders()
+  useBackButton()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')
@@ -92,7 +94,7 @@ function Shell() {
         )}
         {status === 'offline' && (
           <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn p-4">
-            <p><b>O Life OS foi fechado no computador.</b> Abra de novo; nada do que já foi salvo se perdeu.</p>
+            {phone ? <p><b>Não consegui abrir seus dados.</b> Nada foi apagado. Tente de novo ou restaure uma cópia em Ajustes.</p> : <p><b>O Life OS foi fechado no computador.</b> Abra de novo; nada do que já foi salvo se perdeu.</p>}
             <Button small variant="line" onClick={() => void reload()}>Tentar de novo</Button>
           </div>
         )}
@@ -137,11 +139,27 @@ function Toasts() {
   )
 }
 
-/** Lembretes de hábitos no horário escolhido, enquanto o app estiver aberto. */
+/** Botão voltar do Android: fecha a janela aberta, volta uma tela ou, na tela Hoje, sai do app. */
+function useBackButton() {
+  const { pathname } = useLocation()
+  const go = useNavigate()
+  useEffect(() => {
+    (window as { lifeBack?: () => boolean }).lifeBack = () => {
+      if (hasSheet()) { closeTopSheet(); return true }
+      if (pathname === '/') return false
+      if (window.history.state?.idx > 0) go(-1)
+      else go('/', { replace: true })
+      return true
+    }
+  }, [pathname, go])
+}
+
+/** Lembretes de hábitos no horário escolhido, enquanto o app estiver aberto. No celular, o Android avisa mesmo com ele fechado. */
 function useReminders() {
-  const { data } = useLife()
+  const { data, status } = useLife()
   const today = useToday()
   useEffect(() => {
+    if (phone) { if (status === 'ready') phone.schedule(data, today); return }
     const check = () => {
       if (!('Notification' in window) || Notification.permission !== 'granted') return
       const now = new Date().toTimeString().slice(0, 5)
@@ -156,5 +174,5 @@ function useReminders() {
     }
     const id = setInterval(check, 30_000)
     return () => clearInterval(id)
-  }, [data, today])
+  }, [data, status, today])
 }

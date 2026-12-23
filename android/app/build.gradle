@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.lifeos.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.lifeos.app'
+        minSdk 29
+        targetSdk 35
+        // Precisa crescer a cada APK, senão o Android recusa a atualização.
+        versionCode((findProperty('build') ?: '1') as int)
+        versionName "2.0.${findProperty('build') ?: '1'}"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // A interface montada pelo Vite entra como arquivo do app.
+    sourceSets.main.assets.srcDirs = ["$buildDir/web"]
+    lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency' }
+}
+
+tasks.register('web', Copy) {
+    from '../../dist'
+    into "$buildDir/web/www"
+    doFirst { if (!file('../../dist/index.html').exists()) throw new GradleException('Rode "npm run build" antes.') }
+}
+preBuild.dependsOn 'web'

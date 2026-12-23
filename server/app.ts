@@ -3,11 +3,11 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { copyFileSync, createReadStream, existsSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import { extname, join, sep } from 'node:path'
-import { isTable, TABLES, type Data, type Draft, type Settings, type Table } from '../shared/entities.ts'
-import { openStore, Store, UserError, type Change } from './db.ts'
+import type { Settings } from '../shared/entities.ts'
+import { Api } from '../core/api.ts'
+import { UserError } from '../core/store.ts'
 import { Backups } from './backup.ts'
-import { importLegacy, readLegacy } from './legacy.ts'
-import { create, OPS, remove, update } from './ops.ts'
+import { dbPath, openStore } from './db.ts'
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
@@ -40,22 +40,22 @@ export const lanAddresses = () =>
 export interface AppOptions { dataDir: string; webDir: string; port: number; lanPort: number; devOrigins?: string[] }
 
 export class App {
-  store: Store
+  data: Api
   backups: Backups
   opts: AppOptions
   local: Server
   lan: Server | null = null
-  /** Muda a cada gravação; o app compara para saber se outro aparelho alterou algo. */
-  rev = Date.now()
   backupWarning: string | null = null
 
   constructor(opts: AppOptions) {
     this.opts = opts
-    this.store = openStore(opts.dataDir)
+    this.data = new Api(openStore(opts.dataDir))
     this.backups = new Backups(opts.dataDir)
     this.runDailyBackup()
     this.local = createServer((req, res) => void this.handle(req, res, false))
   }
+
+  get store() { return this.data.store }
 
   async listen() {
     await new Promise<void>((ok, fail) => this.local.once('error', fail).listen(this.opts.port, '127.0.0.1', ok))
@@ -163,68 +163,25 @@ export class App {
     }
   }
 
-  /** Executa uma gravação inteira ou nada, e devolve só as linhas que mudaram, com o necessário para desfazer. */
-  private write(res: ServerResponse, fn: () => unknown) {
-    this.store.takeJournal()
-    const result = this.store.tx(fn) ?? null
-    const undo = this.store.takeJournal()
-    const changes: Partial<Record<Table, { upsert: unknown[]; remove: string[] }>> = {}
-    const seen = new Set<string>()
-    for (const { table, id } of undo) {
-      if (seen.has(table + id)) continue
-      seen.add(table + id)
-      const slot = (changes[table] ??= { upsert: [], remove: [] })
-      const row = this.store.find(table, id)
-      if (row) slot.upsert.push(row)
-      else slot.remove.push(id)
-    }
-    const previous = this.rev
-    if (undo.length) this.rev++
-    this.json(res, 200, { result, changes, undo, previous, rev: this.rev })
-  }
-
-  private allData(): Data {
-    return Object.fromEntries(TABLES.map((t) => [t, this.store.all(t)])) as unknown as Data
-  }
-
   private async api(req: IncomingMessage, res: ServerResponse, url: URL, remote: boolean) {
     const s = this.store
-    const [, , a, b, c] = url.pathname.split('/')
+    const [, , a, ...rest] = url.pathname.split('/')
     const route = `${req.method} ${a}`
 
     if (route === 'GET health') return this.json(res, 200, { app: 'life-os' })
-    if (route === 'GET rev') return this.json(res, 200, { rev: this.rev })
-    if (route === 'GET data') return this.json(res, 200, { rev: this.rev, data: this.allData(), settings: s.settings(), backupWarning: this.backupWarning, remote })
+    if (route === 'GET data') return this.json(res, 200, { ...this.data.snapshot(), backupWarning: this.backupWarning, remote })
     if (route === 'GET export') {
       res.setHeader('Content-Disposition', 'attachment; filename="life-os.json"')
-      return this.json(res, 200, { exported_at: new Date().toISOString(), settings: s.settings(), data: this.allData() })
+      return this.json(res, 200, { exported_at: new Date().toISOString(), settings: s.settings(), data: this.data.allData() })
     }
-
-    if (a === 't') {
-      if (!b || !isTable(b)) throw new UserError('Tabela desconhecida.', 404)
-      if (req.method === 'POST') { const d = await this.read<Draft<Table>>(req); return this.write(res, () => create(s, b, d)) }
-      if (!c) throw new UserError('Falta o identificador.', 400)
-      if (req.method === 'PATCH') { const d = await this.read<Draft<Table>>(req); return this.write(res, () => update(s, b, c, d)) }
-      if (req.method === 'DELETE') return this.write(res, () => remove(s, b, c))
-    }
-    if (route === 'POST op') {
-      if (!b || !Object.hasOwn(OPS, b)) throw new UserError('Operação desconhecida.', 404)
-      const args = await this.read(req)
-      return this.write(res, () => OPS[b](s, args as never))
-    }
-    if (route === 'POST undo') {
-      const { changes } = await this.read<{ changes: Change[] }>(req)
-      if (!Array.isArray(changes) || !changes.every((x) => x && isTable(x.table) && typeof x.id === 'string')) throw new UserError('Pedido inválido.')
-      return this.write(res, () => s.undo(changes))
-    }
-    if (route === 'PATCH settings') {
-      const patch = await this.read<Partial<Settings>>(req)
-      if ('lan_enabled' in patch) throw new UserError('Use a opção de acesso pelo celular.')
-      if (patch.backup_dir) this.backups.checkDir(patch.backup_dir)
-      const settings = s.tx(() => s.saveSettings(patch))
-      if (patch.backup_dir !== undefined) this.backupWarning = null
-      this.rev++
-      return this.json(res, 200, { settings, rev: this.rev })
+    if (['rev', 't', 'op', 'undo', 'settings'].includes(a)) {
+      const body = req.method === 'POST' || req.method === 'PATCH' ? await this.read(req) : undefined
+      const patch = (a === 'settings' ? body : null) as Partial<Settings> | null
+      if (patch && 'lan_enabled' in patch) throw new UserError('Use a opção de acesso pelo celular.')
+      if (patch?.backup_dir) this.backups.checkDir(patch.backup_dir)
+      const out = this.data.handle(req.method ?? '', [a, ...rest], body)
+      if (patch?.backup_dir !== undefined) this.backupWarning = null
+      if (out !== undefined) return this.json(res, 200, out)
     }
     if (route === 'POST upload') {
       const bytes = await this.body(req, PHOTO_LIMIT)
@@ -247,24 +204,20 @@ export class App {
       const { name } = await this.read<{ name: string }>(req)
       const from = this.backups.verify(String(name))
       const saved = this.backups.make(s, `antes-de-restaurar-${Date.now()}`)
-      const path = s.path
+      const path = dbPath(this.opts.dataDir)
       s.close()
       try {
         for (const x of ['-wal', '-shm']) rmSync(path + x, { force: true })
         copyFileSync(from, path)
       } finally {
-        this.store = openStore(this.opts.dataDir)
+        this.data.store = openStore(this.opts.dataDir)
       }
-      this.rev++
+      this.data.rev++
       return this.json(res, 200, { saved })
     }
     if (route === 'POST legacy') {
-      const tables = readLegacy(await this.body(req, DUMP_LIMIT))
-      this.backups.make(s, `antes-de-importar-${Date.now()}`)
-      const report = s.tx(() => importLegacy(s, tables))
-      s.takeJournal()
-      this.rev++
-      return this.json(res, 200, report)
+      const bytes = new Uint8Array(await this.body(req, DUMP_LIMIT))
+      return this.json(res, 200, await this.data.legacy(bytes, () => this.backups.make(s, `antes-de-importar-${Date.now()}`)))
     }
     if (a === 'lan') {
       if (req.method === 'POST') {

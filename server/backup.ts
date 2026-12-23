@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { todayISO } from '../shared/dates.ts'
-import { UserError, type Store } from './db.ts'
+import { UserError, type Store } from '../core/store.ts'
 
 const NAME = /^lifeos-(\d{4}-\d{2}-\d{2})(-[\w-]+)?\.db$/
 const KEEP_DAILY = 30

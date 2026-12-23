@@ -2,7 +2,7 @@ import { addMonthsToDate, isISODate, monthOf, todayISO } from '../shared/dates.t
 import type { Draft, Row, Table } from '../shared/entities.ts'
 import type { Intent } from '../shared/capture.ts'
 import type { StatementLine } from '../shared/statement.ts'
-import { UserError, type Store } from './db.ts'
+import { UserError, type Store } from './store.ts'
 
 function must(ok: unknown, message: string): asserts ok {
   if (!ok) throw new UserError(message)

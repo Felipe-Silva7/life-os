@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { emptyData, DEFAULT_SETTINGS, type Data, type Draft, type Row, type Settings, type Table } from '../shared/entities.ts'
 import { todayISO, type ISODate } from '../shared/dates.ts'
+import { UserError } from '../core/store.ts'
+import { phone } from './phone.ts'
 
 interface State {
   status: 'loading' | 'ready' | 'offline'
@@ -21,6 +23,13 @@ export const useData = () => useLife().data
 export class ApiError extends Error {}
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (phone) {
+    try { return (await phone.request(method, path, body)) as T } catch (e) {
+      if (e instanceof UserError) throw new ApiError(e.message)
+      console.error(e)
+      throw new ApiError('Algo deu errado e nada foi gravado. Tente de novo.')
+    }
+  }
   let r: Response
   try {
     const raw = body instanceof Blob
@@ -38,7 +47,11 @@ export async function reload() {
   try {
     const r = await request<Omit<State, 'status'>>('GET', 'data')
     set({ ...r, status: 'ready' })
-  } catch { /* o estado offline já foi marcado */ }
+  } catch (e) {
+    // No celular não há servidor para esperar: o que falhou precisa aparecer.
+    if (phone) set({ status: 'offline' })
+    if (phone) toast((e as Error).message, 'error')
+  }
 }
 
 /** Outro aparelho pode ter gravado algo: confere ao voltar para o app e de tempos em tempos. */

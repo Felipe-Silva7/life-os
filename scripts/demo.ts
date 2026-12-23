@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { App } from '../server/app.ts'
-import { create, finishWorkout, logReading, payRecurring, saveCheckin, setHabit } from '../server/ops.ts'
+import { create, finishWorkout, logReading, payRecurring, saveCheckin, setHabit } from '../core/ops.ts'
 import { addDays, addMonths, dayInMonth, monthOf, todayISO, weekday } from '../shared/dates.ts'
 
 const port = Number(process.env.LIFEOS_PORT ?? 4850)
