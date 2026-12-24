@@ -3,8 +3,10 @@
 <p align="center">Dinheiro, corpo, mente e garagem num app só.<br>Para Android. Funciona sem internet, sem conta e sem nuvem.</p>
 
 <p align="center">
-  <a href="https://github.com/Felipe-Silva7/life-os/releases/latest"><b>Baixar o APK</b></a> ·
-  <a href="https://github.com/Felipe-Silva7/life-os/releases/latest/download/Life-OS-anuncio.mp4">Ver o vídeo (44 s)</a>
+  <a href="https://github.com/Felipe-Silva7/life-os/releases/latest/download/Life-OS.apk"><b>Baixar o APK</b></a> ·
+  <a href="https://github.com/Felipe-Silva7/life-os/releases/latest/download/Life-OS-anuncio.mp4">Ver o vídeo (44 s)</a> ·
+  <a href="#instalar">Como instalar</a> ·
+  <a href="CONTRIBUTING.md">Como colaborar</a>
 </p>
 
 | Escreva do seu jeito | Tudo num lugar | Dinheiro | Treino |
@@ -22,11 +24,25 @@
 
 ## Instalar
 
-1. No celular (Android 10 ou mais novo), abra a [página da última versão](https://github.com/Felipe-Silva7/life-os/releases/latest) e baixe o arquivo `Life-OS.apk`.
-2. Toque no arquivo. Na primeira vez, o Android pede para permitir instalações por esse navegador.
-3. O Play Protect pode avisar que não conhece o app, porque ele não vem da Play Store.
+Precisa de um celular com **Android 10 ou mais novo**. Não há versão para iPhone.
 
-Para atualizar, instale a versão nova por cima: os dados continuam.
+1. No celular, toque em **[Baixar o APK](https://github.com/Felipe-Silva7/life-os/releases/latest/download/Life-OS.apk)**. Se o navegador avisar que o arquivo pode ser perigoso, é o aviso padrão para qualquer APK; confirme o download.
+2. Abra o arquivo `Life-OS.apk` pela notificação ou pela pasta Downloads.
+3. Na primeira vez, o Android pede permissão para instalar apps por esse navegador. Toque em **Configurações**, ative **Permitir desta fonte** e volte.
+4. Toque em **Instalar**. O Play Protect pode avisar que não conhece o app, porque ele não vem da Play Store.
+5. Abra o Life OS e, se quiser os lembretes, aceite as notificações.
+
+Os nomes dos botões mudam um pouco de um aparelho para outro.
+
+**Atualizar:** baixe a versão nova pelo mesmo link e instale por cima, sem desinstalar. Os dados continuam. O app não se atualiza sozinho.
+
+**Baixe só por aqui.** Todas as versões, com o que mudou em cada uma, ficam em [Releases](https://github.com/Felipe-Silva7/life-os/releases).
+
+| Se aparecer | Faça |
+| --- | --- |
+| "App não instalado" ao atualizar | O app instalado veio de outro lugar, com outra assinatura. Em **Ajustes › Enviar cópia**, guarde seus dados; depois desinstale, instale o APK daqui e restaure a cópia. |
+| "Problema ao analisar o pacote" | O download veio incompleto ou o Android é anterior ao 10. Baixe de novo. |
+| Os lembretes não chegam | Permita as notificações e tire o Life OS da economia de bateria, nas configurações do Android. |
 
 ## Seus dados
 
@@ -43,31 +59,27 @@ Se o backup do próprio Android estiver ligado no aparelho, ele inclui o app, co
 
 Dê dois cliques em **Life OS.cmd** (requer Node.js 24). É uma versão separada, com dados próprios em `C:\Users\<você>\LifeOS`; ela não sincroniza com o app do celular.
 
-## Desenvolvimento
+## Colaborar
 
-| Comando | O que faz |
+Achou um erro ou tem uma ideia? [Abra uma issue](https://github.com/Felipe-Silva7/life-os/issues/new/choose). Para mandar código, o caminho é fork, branch e pull request; o [guia de colaboração](CONTRIBUTING.md) mostra cada passo.
+
+Para rodar no computador (Node.js 24 e Git):
+
+```sh
+git clone https://github.com/Felipe-Silva7/life-os.git
+cd life-os
+npm install
+npm run build
+npm run demo
+```
+
+O app abre com dados fictícios em `http://localhost:4850`.
+
+| Documento | Para quem |
 | --- | --- |
-| `npm run dev` | servidor e interface com recarga automática |
-| `npm run demo` | app com dados fictícios numa pasta temporária, em `localhost:4850` |
-| `npm test` | testes |
-| `npm run build` | confere os tipos e monta a interface em `dist` |
-| `npm run apk` | baixa e assina o último APK aprovado nos testes |
-
-- `shared/`: regras puras (datas, dinheiro, treino, leitura, veículos, interpretação de frases). `entities.ts` define as tabelas uma vez e gera SQL, validação e tipos.
-- `core/`: banco, operações e importação, iguais no celular e no computador.
-- `src/`: interface em React. `phone.ts` liga a interface ao Android.
-- `android/`: o app nativo, sem dependências. `Db.java` executa SQL e cuida das cópias; `Bridge.java` é o que a interface pode chamar.
-- `server/`: a versão do computador, HTTP e SQLite.
-
-Dinheiro é sempre inteiro em centavos, e datas são texto `AAAA-MM-DD` no fuso local.
-
-### Gerar um APK novo
-
-1. Suba a mudança. O GitHub Actions monta o APK e o testa num Android emulado, em modo avião.
-2. Rode `npm run apk`. Ele baixa, assina e salva `Life OS.apk` nesta pasta.
-3. Instale por cima do atual: os dados continuam.
-
-A chave de assinatura fica em `C:\Users\<você>\LifeOS-chave`. **Guarde uma cópia**: sem ela o Android não aceita atualizar o app instalado.
+| [Guia de colaboração](CONTRIBUTING.md) | quem quer avisar de um erro, sugerir ou mandar código |
+| [Como o código funciona](docs/arquitetura.md) | quem vai mexer no código |
+| [Publicar uma versão](docs/publicar-versao.md) | quem mantém o projeto |
 
 ## Créditos
 

@@ -24,7 +24,8 @@ if (!existsSync(store)) {
   console.log(`Chave criada em ${dir}. Guarde uma cópia dessa pasta.`)
 }
 
-const id = process.argv[2] ?? run('gh', ['run', 'list', '--workflow', 'android.yml', '--status', 'success', '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId'])
+// Só montagens enviadas direto à main deste repositório: a de um pull request pode ter código que ninguém revisou, e não deve ganhar a assinatura do app.
+const id = process.argv[2] ?? run('gh', ['run', 'list', '--workflow', 'android.yml', '--branch', 'main', '--event', 'push', '--status', 'success', '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId'])
 if (!/^\d+$/.test(id)) throw new Error('Nenhuma montagem concluída no GitHub Actions.')
 const tmp = mkdtempSync(join(tmpdir(), 'lifeos-apk-'))
 try {

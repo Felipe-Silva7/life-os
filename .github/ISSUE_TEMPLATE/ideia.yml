@@ -1,0 +1,19 @@
+name: Sugerir uma ideia
+description: Algo novo ou uma melhoria
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que você quer fazer e hoje não consegue?
+    validations: { required: true }
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina?
+  - type: checkboxes
+    id: ajuda
+    attributes:
+      label: Colaboração
+      options:
+        - label: Quero tentar fazer essa mudança

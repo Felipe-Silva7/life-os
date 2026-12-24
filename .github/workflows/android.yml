@@ -3,7 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [app-android, main]
-    paths: ['src/**', 'core/**', 'shared/**', 'server/**', 'tests/**', 'public/**', 'android/**', 'scripts/android-*', 'index.html', 'package-lock.json', '.github/workflows/android.yml']
+    paths: &codigo ['src/**', 'core/**', 'shared/**', 'server/**', 'tests/**', 'public/**', 'android/**', 'scripts/android-*', 'index.html', 'package-lock.json', '.github/workflows/android.yml']
+  pull_request:
+    branches: [main]
+    paths: *codigo
 permissions:
   contents: read
 concurrency:

@@ -1,0 +1,33 @@
+name: Avisar de um erro
+description: Algo não funcionou como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Esta página é pública. Não envie extratos, cópias do banco nem telas com dados seus.
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Se foi uma frase que o app não entendeu, escreva a frase e o que você esperava.
+    validations: { required: true }
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como repetir?
+      placeholder: |
+        1. Abri Dinheiro
+        2. Toquei em…
+    validations: { required: true }
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde?
+      options: [Celular, Computador]
+    validations: { required: true }
+  - type: input
+    id: versao
+    attributes:
+      label: Aparelho e versões
+      description: A versão do app aparece nas configurações do Android, em Apps › Life OS.
+      placeholder: Moto G84, Android 14, Life OS 2.0.7
