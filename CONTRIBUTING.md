@@ -103,4 +103,4 @@ Trate todo mundo com respeito. Comentários ofensivos são removidos.
 
 ## Autoria
 
-Envie só o que você escreveu ou tem direito de usar. Ao abrir um pull request, você concorda que sua contribuição seja incluída e distribuída com o Life OS.
+Envie só o que você escreveu ou tem direito de usar. Ao abrir um pull request, você concorda que sua contribuição seja distribuída com o Life OS sob a mesma [licença MIT](LICENSE).

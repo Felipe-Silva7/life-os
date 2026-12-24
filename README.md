@@ -86,3 +86,7 @@ O app abre com dados fictícios em `http://localhost:4850`.
 - Animações dos exercícios: © [Gym visual](https://gymvisual.com/), carregadas do projeto [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset).
 - Busca de livros: [Open Library](https://openlibrary.org).
 - Ícones: [Lucide](https://lucide.dev). Fontes: Bricolage Grotesque e Hanken Grotesk.
+
+## Licença
+
+O código é aberto, sob a [licença MIT](LICENSE): você pode usar, modificar e distribuir, desde que mantenha o aviso de autoria. Ela não cobre as animações dos exercícios, que são da Gym visual, nem os outros itens dos créditos, que seguem as próprias licenças.
